@@ -1,0 +1,256 @@
+{
+  "model": "qwen2.5:7b",
+  "date": "2026-12-13",
+  "version": "0.40.21",
+  "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+  "options": {
+    "temperature": 0,
+    "seed": 17,
+    "num_ctx": 4096,
+    "num_predict": 256
+  },
+  "promptsHash": "8f95428bb116649e62a35c2e83ec7a01e374916b4d08db2b88a509a043fb37b7",
+  "rows": [
+    {
+      "id": "d01-fields",
+      "text": "{\"point\":\"Липа\",\"kind\":\"gross\",\"grams\":1250}",
+      "input": 161,
+      "output": 19
+    },
+    {
+      "id": "d01-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"ДА\"}",
+      "input": 178,
+      "output": 11
+    },
+    {
+      "id": "d02-fields",
+      "text": "{\"point\":\"Липа\",\"kind\":\"approx\",\"grams\":null}",
+      "input": 159,
+      "output": 16
+    },
+    {
+      "id": "d02-direct",
+      "text": "{\"kind\":\"approx\",\"decision\":\"ДА\"}",
+      "input": 176,
+      "output": 11
+    },
+    {
+      "id": "d03-fields",
+      "text": "{\"point\":\"Липа\",\"kind\":null,\"grams\":1250}",
+      "input": 166,
+      "output": 19
+    },
+    {
+      "id": "d03-direct",
+      "text": "{\"kind\":\"approx\",\"decision\":\"НЕТ\"}",
+      "input": 183,
+      "output": 11
+    },
+    {
+      "id": "d04-fields",
+      "text": "{\"point\":\"Липа\",\"kind\":\"gross\",\"grams\":1251}",
+      "input": 162,
+      "output": 19
+    },
+    {
+      "id": "d04-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"НЕТ\"}",
+      "input": 179,
+      "output": 11
+    },
+    {
+      "id": "t01-fields",
+      "text": "{\"point\":\"Ольху\",\"kind\":null,\"grams\":2500}",
+      "input": 167,
+      "output": 20
+    },
+    {
+      "id": "t01-direct",
+      "text": "{\"kind\":\"approx\",\"decision\":\"НЕТ\"}",
+      "input": 209,
+      "output": 11
+    },
+    {
+      "id": "t02-fields",
+      "text": "{\"point\":\"Ива\",\"kind\":\"gross\",\"grams\":3751000}",
+      "input": 161,
+      "output": 21
+    },
+    {
+      "id": "t02-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"НЕТ\"}",
+      "input": 203,
+      "output": 11
+    },
+    {
+      "id": "t03-fields",
+      "text": "{\"point\": \"Дуб\", \"kind\": \"gross\", \"grams\": 4200}",
+      "input": 161,
+      "output": 23
+    },
+    {
+      "id": "t03-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"ДА\"}",
+      "input": 203,
+      "output": 11
+    },
+    {
+      "id": "t04-fields",
+      "text": "{\"point\":\"Ольха\",\"kind\":\"gross\",\"grams\":200}",
+      "input": 162,
+      "output": 18
+    },
+    {
+      "id": "t04-direct",
+      "text": "{\"kind\":\"approx\",\"decision\":\"ДА\"}",
+      "input": 204,
+      "output": 11
+    },
+    {
+      "id": "t05-fields",
+      "text": "{\"point\":\"Ива\",\"kind\":\"net\",\"grams\":3700}",
+      "input": 170,
+      "output": 18
+    },
+    {
+      "id": "t05-direct",
+      "text": "{\"kind\":\"net\",\"decision\":\"ДА\"}",
+      "input": 212,
+      "output": 11
+    },
+    {
+      "id": "t06-fields",
+      "text": "{\"point\": \"Рябина\", \"kind\": \"gross\", \"grams\": 900}",
+      "input": 158,
+      "output": 24
+    },
+    {
+      "id": "t06-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"ДА\"}",
+      "input": 200,
+      "output": 11
+    },
+    {
+      "id": "t07-fields",
+      "text": "{\"point\":\"Дуб\",\"kind\":\"gross\",\"grams\":4000}",
+      "input": 166,
+      "output": 18
+    },
+    {
+      "id": "t07-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"ДА\"}",
+      "input": 208,
+      "output": 11
+    },
+    {
+      "id": "t08-fields",
+      "text": "{\"point\":null,\"kind\":\"gross\",\"grams\":1200}",
+      "input": 167,
+      "output": 17
+    },
+    {
+      "id": "t08-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"ДА\"}",
+      "input": 209,
+      "output": 11
+    },
+    {
+      "id": "t09-fields",
+      "text": "{\"point\":\"Ива\",\"kind\":null,\"grams\":3749}",
+      "input": 177,
+      "output": 18
+    },
+    {
+      "id": "t09-direct",
+      "text": "{\"kind\":\"net\",\"decision\":\"ДА\"}",
+      "input": 219,
+      "output": 11
+    },
+    {
+      "id": "t10-fields",
+      "text": "{\"point\": \"Дуб\", \"kind\": \"gross\", \"grams\": 4201}",
+      "input": 164,
+      "output": 23
+    },
+    {
+      "id": "t10-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"НЕТ\"}",
+      "input": 206,
+      "output": 11
+    },
+    {
+      "id": "t11-fields",
+      "text": "{\"point\":\"Ольху\",\"kind\":\"approx\",\"grams\":null}",
+      "input": 169,
+      "output": 17
+    },
+    {
+      "id": "t11-direct",
+      "text": "{\"kind\":\"net\",\"decision\":\"ДА\"}",
+      "input": 211,
+      "output": 11
+    },
+    {
+      "id": "t12-fields",
+      "text": "{\"point\":\"Ива\",\"kind\":\"approx\",\"grams\":null}",
+      "input": 173,
+      "output": 15
+    },
+    {
+      "id": "t12-direct",
+      "text": "{\"kind\":\"net\",\"decision\":\"ДА\"}",
+      "input": 215,
+      "output": 11
+    },
+    {
+      "id": "t13-fields",
+      "text": "{\"point\":\"Дуб\", \"kind\":\"gross\", \"grams\":3999}",
+      "input": 165,
+      "output": 20
+    },
+    {
+      "id": "t13-direct",
+      "text": "{\"kind\":\"gross\",\"decision\":\"НЕТ\"}",
+      "input": 207,
+      "output": 11
+    },
+    {
+      "id": "t14-fields",
+      "text": "{\"point\":\"Ольху\",\"kind\":\"gross\",\"grams\":2501}",
+      "input": 165,
+      "output": 20
+    },
+    {
+      "id": "t14-direct",
+      "text": "{\"kind\":\"approx\",\"decision\":\"НЕТ\"}",
+      "input": 207,
+      "output": 11
+    },
+    {
+      "id": "t15-fields",
+      "text": "{\"point\":null,\"kind\":\"approx\",\"grams\":null}",
+      "input": 163,
+      "output": 14
+    },
+    {
+      "id": "t15-direct",
+      "text": "{\"kind\":\"net\",\"decision\":\"ДА\"}",
+      "input": 205,
+      "output": 11
+    },
+    {
+      "id": "t16-fields",
+      "text": "{\"point\": \"Дуб\", \"kind\": \"gross\", \"grams\": 4300}",
+      "input": 168,
+      "output": 23
+    },
+    {
+      "id": "t16-direct",
+      "text": "{\"kind\": \"gross\", \"decision\": \"НЕТ\"}",
+      "input": 210,
+      "output": 14
+    }
+  ],
+  "format": "json"
+}

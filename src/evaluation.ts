@@ -29,8 +29,41 @@ export function retrievalScore(ranks: readonly (number | null)[], k: number): Re
   };
 }
 
+// Точное распределение суммы при повторной выборке целых пар из этой таблицы.
+// Это процентильный бутстреп. Покрытие на конечной выборке приближённое.
+export function pairedInterval(regressions: number, same: number, fixes: number) {
+  const n = regressions + same + fixes;
+  if (![regressions, same, fixes].every(x => Number.isSafeInteger(x) && x >= 0) || !n || n > 1000)
+    throw RangeError('Учебный расчёт рассчитан на 1–1000 пар');
+  const p = [regressions / n, same / n, fixes / n];
+  let mass = [1];
+  for (let step = 0; step < n; step++) {
+    const next = Array(mass.length + 2).fill(0);
+    mass.forEach((v, i) => p.forEach((weight, j) => { next[i + j] += weight * v; }));
+    mass = next;
+  }
+  function quantile(q: number) {
+    let sum = 0;
+    for (let i = 0; i < mass.length; i++) {
+      sum += mass[i];
+      if (sum >= q) return (i - n) / n;
+    }
+    throw Error('Потеря вероятностной массы');
+  }
+  return { n, delta: (fixes - regressions) / n, low: quantile(.025), high: quantile(.975) };
+}
+
 export function evaluationDemo() {
   return {
+    paired: pairedInterval(4, 39, 7),
+    allSame: {
+      observed: pairedInterval(0, 50, 0),
+      assumedRegressionRate: .03,
+      chanceOfMissingAll: (1 - .03) ** 50,
+      note: 'При повторном выборе 50 совпавших пар разница всегда равна нулю. ' +
+        'Для независимых заказов с риском регрессии 3% шанс пропустить все регрессии около 21,8%. ' +
+        'Частота 3% задана для примера.',
+    },
     diagnosticTwelve: wilsonInterval(10, 12),
     sampleHundred: wilsonInterval(80, 100),
     ordinarySearch: retrievalScore([1, 2, null], 3),

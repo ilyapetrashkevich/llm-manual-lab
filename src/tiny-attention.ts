@@ -53,8 +53,21 @@ export function attentionRow(position: number, embeddings: readonly Vector2[] = 
     context, residual, logits, outputProbabilities };
 }
 
+// Два продолжения одной и той же головы. Выходной словарь всегда общий.
+export function twoSteps() {
+  const predict = (prefix: number[]) =>
+    attentionRow(prefix.length - 1, prefix.map(i => EMBEDDINGS[i])).outputProbabilities;
+  const best = (p: number[]) => p.indexOf(Math.max(...p));
+  const first = predict([0]);
+  const reference = predict([0, 1]);
+  const own = predict([0, best(first)]);
+  const probability = first[1] * reference[2];
+  return { first, reference, own, greedy: [best(first), best(own)],
+    probability, meanLoss: -Math.log(probability) / 2 };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const row = attentionRow(1);
   console.log(JSON.stringify({ tokens: ATTENTION_TOKENS, embeddings: EMBEDDINGS,
-    ...row, maskedScores: row.maskedScores.map((score) => Number.isFinite(score) ? score : '−∞') }, null, 2));
+    twoSteps: twoSteps(), ...row, maskedScores: row.maskedScores.map((score) => Number.isFinite(score) ? score : '−∞') }, null, 2));
 }

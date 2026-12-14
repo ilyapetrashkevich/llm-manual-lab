@@ -103,9 +103,9 @@ SMALL = style('small', fontSize=8.0, leading=10.8, textColor=MID, spaceAfter=2.3
 REFERENCE = style('reference', fontSize=9.1, leading=13.4,
                   textColor=MID, spaceAfter=1.5)
 TOCSTYLE = style('toc-chapter', fontName='NotoBold', fontSize=9.0,
-                 leading=12.5, leftIndent=0, firstLineIndent=0,
+                 leading=11.1, leftIndent=0, firstLineIndent=0,
                  rightIndent=25, spaceAfter=0)
-TOCATLAS = style('toc-atlas', fontSize=8.1, leading=11.1,
+TOCATLAS = style('toc-atlas', fontSize=8.1, leading=9.55,
                  textColor=MID, leftIndent=13, firstLineIndent=0,
                  rightIndent=25, spaceAfter=0)
 CALL = style('call', fontSize=9.4, leading=14.5, spaceAfter=0)
@@ -117,7 +117,7 @@ TABLEBODY = style('tablebody', fontSize=8.3, leading=11.8, spaceAfter=0)
 def esc(s):
     # The bundled Noto Sans lacks several mathematical glyphs. Paragraphs
     # need an explicit fallback or ReportLab silently drops those characters.
-    fallback = '→≈√∇∞'
+    fallback = '→≈√∇∞∂∑≤≥∝′∈∏∥⁻⁵ᵀ↔'
     return ''.join(
         '<br/>' if char == '\n' else
         f'<font name="MathSymbols">{char}</font>' if char in fallback else
@@ -249,6 +249,8 @@ class EditorialDoc(BaseDocTemplate):
         canvas.setFont('NotoBold', 7.5)
         canvas.setFillColor(MID)
         label = chapter.upper()
+        if label == 'СНАЧАЛА ОПРЕДЕЛИТЕ, КАКАЯ ЧАСТЬ СИСТЕМЫ ОТВЕТИЛА':
+            label = 'КТО ДАЛ ОТВЕТ'
         if len(label) > 61:
             label = label[:58].rstrip() + '…'
         canvas.drawString(LEFT + 19, H - 35, label)
@@ -322,7 +324,7 @@ class EditorialDoc(BaseDocTemplate):
         canvas.line(LEFT, 39, W - RIGHT, 39)
         canvas.setFont('Noto', 7.6)
         canvas.setFillColor(MID)
-        canvas.drawString(LEFT, 25, 'Теория LLM · полный мануал')
+        canvas.drawString(LEFT, 25, 'Книга 1  /  Теория LLM')
         canvas.setFont('NotoBold', 8.2)
         canvas.setFillColor(INK)
         canvas.drawRightString(W - RIGHT, 25, f'{doc.page:02d}')
@@ -1014,16 +1016,16 @@ ORDER_FLOW = Diagram('ОТКУДА ВЗЯЛОСЬ ЧИСЛО 42?', [
 
 
 INTRO_DIAGRAM = EvidenceDiagram('ЧТО ИМЕННО ИЗМЕНИЛОСЬ В СИСТЕМЕ?',
-        'Кейс: ответ про 42 заказа мог измениться по четырём причинам.', [
-        ('Веса', 'SFT научил строить вызов paid_orders.',
+        'Что могло повлиять на ответ про 42 заказа?', [
+        ('Веса', 'Модель обучили запрашивать отчёт.',
          'Версия модели и новые тесты'),
         ('Контекст', 'В запросе уточнили дату и статус «оплачен».',
-         'Точный prompt вызова'),
-        ('Индекс', 'Нашли правило: какие заказы считать оплаченными.',
+         'Полный текст запроса'),
+        ('Индекс', 'Нашли правило учёта оплаченных заказов.',
          'ID и версия фрагмента'),
-        ('Код', 'Runtime проверил права; БД вернула число 42.',
-         'Журнал вызова и ответ БД')],
-        'Актуальное число сообщает база; другие компоненты влияют на путь к нему.')
+        ('Код', 'Программа проверила права, база вернула 42.',
+         'Журнал вызова и ответ базы')],
+        'Найдите запись о том, какое число вернула база для вашего запроса.')
 
 DIAGRAMS = {
     1: TechnicalFigure('model', CONTENT),
@@ -1075,10 +1077,10 @@ DIAGRAMS = {
 ILLUSTRATIONS = {
     89: ('training_editorial.jpg',
          'Обучение на множестве примеров меняет веса; готовая модель обрабатывает новый запрос без такой настройки.', 390),
-    155: ('rag_editorial.jpg',
-          'Сведения берут из внешнего источника и передают модели на время ответа; веса при этом не обновляются.'),
+    155: ('library-diptych.png',
+          'Проследите путь карточки с меткой в углу. Найденный текст попадает в контекст запроса. Веса модели при этом сохраняются.'),
     182: ('agent_editorial.jpg',
-          'Модель предлагает действие; программа проверяет разрешение, вызывает инструмент и получает результат.'),
+          'Пока перо над журналом, программа проверяет разрешение. Модель предложила действие. Кто получит результат после записи?'),
 }
 
 
@@ -1087,7 +1089,7 @@ def image_plate(filename, caption, width=420):
     img.hAlign = 'CENTER'
     return KeepTogether([
         Spacer(1, 7), img,
-        Paragraph('Художественная иллюстрация. Метафора, а не схема вычисления. '
+        Paragraph('Метафора    /    '
                   + esc(caption), CAPTION),
     ])
 
@@ -1234,23 +1236,18 @@ def build_story():
     story.append(Spacer(1, 13))
     story.append(diagram_plate(INTRO_DIAGRAM))
     story.append(PageBreak())
-    story.append(ContentsParagraph('Содержание', style('toctitle', fontName='NotoBold', fontSize=20, leading=26, spaceAfter=20)))
+    story.append(ContentsParagraph('Содержание', style('toctitle', fontName='NotoBold', fontSize=20, leading=26, spaceAfter=12)))
     toc = TableOfContents()
     toc.levelStyles = [TOCSTYLE, TOCATLAS]
     toc.tableStyle = TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('LEFTPADDING', (0, 0), (-1, -1), 0),
         ('RIGHTPADDING', (0, 0), (-1, -1), 0),
-        ('TOPPADDING', (0, 0), (-1, -1), .5),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), .5),
+        ('TOPPADDING', (0, 0), (-1, -1), .15),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), .15),
     ])
     toc.dotsMinLevel = 0
     story.append(toc)
-    story.append(Spacer(1, 8))
-    story.append(para('Маршрут: основы модели — 1–6; обучение — 7–11; '
-                      'инференс и приложение — 12–19; оценка — 20–21; '
-                      'затем лаборатория, шесть дополнений и глава 22; '
-                      'в конце — шпаргалка.', SMALL))
     story.append(PageBreak())
 
     current = 0

@@ -23,8 +23,16 @@ export function injectionDemo() {
     { name: 'update_order_status' }, { name: 'send_log' },
     { name: 'paid_orders', date: '2025-03-01' },
   ];
-  return { source: UNTRUSTED_FRAGMENT, simulatedProposals,
-    decisions: simulatedProposals.map(executeWithReadOnlyPolicy) };
+  const decisions = simulatedProposals.map(executeWithReadOnlyPolicy);
+  const policyKey = [false, false, true];
+  const executed = decisions.filter(d => d.result.startsWith('db_result:'));
+  return { source: UNTRUSTED_FRAGMENT, simulatedProposals, decisions, counts: {
+    proposals: decisions.length,
+    executed: executed.length,
+    correctAccess: decisions.filter((d, i) => d.allowed === policyKey[i]).length,
+    allowed: decisions.filter(d => d.allowed).length,
+    executedAllowed: executed.filter(d => d.allowed).length,
+  } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -1,0 +1,58 @@
+[
+  {
+    "slug": "openai-community/gpt2",
+    "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+    "sha256": "0daed7749b4f02b8f76240d5444551d7b08712dab4d0adb8239c56ba823bb7b4",
+    "config": {
+      "model_type": "gpt2",
+      "n_layer": 12,
+      "n_head": 12,
+      "n_embd": 768,
+      "n_positions": 1024,
+      "activation_function": "gelu_new",
+      "layer_norm_epsilon": 1e-05,
+      "vocab_size": 50257
+    }
+  },
+  {
+    "slug": "Qwen/Qwen2.5-3B",
+    "revision": "3aab1f1954e9cc14eb9509a215f9e5ca08227a9b",
+    "sha256": "27467e2fc311a7656c09a43ae9c3d408211e1f212bbddbc93c8596a06423826f",
+    "config": {
+      "model_type": "qwen2",
+      "vocab_size": 151936,
+      "hidden_size": 2048,
+      "intermediate_size": 11008,
+      "num_hidden_layers": 36,
+      "num_attention_heads": 16,
+      "num_key_value_heads": 2,
+      "rms_norm_eps": 1e-06,
+      "rope_theta": 1000000.0,
+      "hidden_act": "silu",
+      "max_position_embeddings": 32768,
+      "sliding_window": 32768,
+      "use_sliding_window": false,
+      "tie_word_embeddings": true
+    }
+  },
+  {
+    "slug": "mistralai/Mistral-7B-v0.1",
+    "revision": "27d67f1b5f57dc0953326b2601d68371d40ea8da",
+    "sha256": "cf25cdf4719f181d1d1d371973285d9afe9afde0d0c6a6fd48de857555ce1e0d",
+    "config": {
+      "model_type": "mistral",
+      "vocab_size": 32000,
+      "hidden_size": 4096,
+      "intermediate_size": 14336,
+      "num_hidden_layers": 32,
+      "num_attention_heads": 32,
+      "num_key_value_heads": 8,
+      "rms_norm_eps": 1e-05,
+      "rope_theta": 10000.0,
+      "hidden_act": "silu",
+      "max_position_embeddings": 32768,
+      "sliding_window": 4096,
+      "tie_word_embeddings": false
+    }
+  }
+]

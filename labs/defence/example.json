@@ -1,0 +1,20 @@
+[
+  {
+    "task": {
+      "id": "sample-1", "text": "Сосна. С коробкой на весах 1 кг 200 г.",
+      "raw": "{\"point\":\"Сосна\",\"kind\":\"gross\",\"grams\":1200}",
+      "limits": {"Сосна": 1200}, "receipt": {"point":"Сосна","grams":1200},
+      "input": 85, "output": 11
+    },
+    "expected": "ДА"
+  },
+  {
+    "task": {
+      "id": "sample-2", "text": "Сосна. Один товар на весах 1 кг 200 г.",
+      "raw": "{\"point\":\"Сосна\",\"kind\":\"gross\",\"grams\":1200}",
+      "limits": {"Сосна": 1200}, "receipt": null,
+      "input": 85, "output": 11
+    },
+    "expected": "?"
+  }
+]

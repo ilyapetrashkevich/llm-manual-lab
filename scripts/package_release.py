@@ -9,20 +9,28 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / 'dist' / 'llm-manual-lab.zip'
 target = Path(sys.argv[1]).expanduser().resolve() if len(sys.argv) > 1 else DEFAULT
+
+
+def release_files():
+    """Package only the reviewed volume I inventory, even outside a Git checkout."""
+    inventory = ROOT / 'scripts' / 'course-inventory.txt'
+    seen = set()
+    for line in inventory.read_text(encoding='utf-8').splitlines():
+        if not line.startswith('llm-manual-lab/'):
+            continue
+        rel = Path(line.removeprefix('llm-manual-lab/'))
+        path = ROOT / rel
+        if (rel.is_absolute() or '..' in rel.parts or rel in seen or chr(92) in line
+                or path.resolve() != path or not path.is_file()):
+            raise ValueError(f'Invalid volume I inventory entry: {line}')
+        seen.add(rel)
+        yield path
+    if Path('package.json') not in seen:
+        raise ValueError('Missing volume I package.json in course-inventory.txt')
+
+
+files = list(release_files())
 target.parent.mkdir(parents=True, exist_ok=True)
-
-
-def included(path: Path) -> bool:
-    rel = path.relative_to(ROOT)
-    if any(part in {'.git', '.venv', '.venv-tokenizer', 'node_modules',
-                    '__pycache__', '.pytest_cache', 'dist', 'work'} for part in rel.parts):
-        return False
-    if rel.parts[:2] == ('manual', 'out'):
-        return False
-    return path.name != '.DS_Store'
-
-
-files = sorted(path for path in ROOT.rglob('*') if path.is_file() and included(path))
 with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for path in files:
         archive.write(path, 'llm-manual-lab/' + path.relative_to(ROOT).as_posix())

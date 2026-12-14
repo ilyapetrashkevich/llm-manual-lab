@@ -9,3 +9,7 @@ work/
 .impeccable/
 dist/
 manual/out/
+
+my-sheet.json
+labs/*/local-*.json
+local-*.json

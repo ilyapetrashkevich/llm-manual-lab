@@ -1,0 +1,155 @@
+{
+  "model": "qwen2.5:3b",
+  "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "options": {
+    "num_ctx": 4096,
+    "num_predict": 100,
+    "temperature": 0,
+    "seed": 17
+  },
+  "date": "2026-12-13T00:42:46.153Z",
+  "positions": [
+    {
+      "order": "DAB",
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\nСколько дней хранится заказ в пункте выдачи?<|im_end|>\n<|im_start|>assistant\n",
+      "input": 172,
+      "output": 29,
+      "text": "{\"days\":7,\"source\":\"Заказ хранится в пункте выдачи 7 дней. Продления нет.\"}",
+      "stop": "stop"
+    },
+    {
+      "order": "DBA",
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\nСколько дней хранится заказ в пункте выдачи?<|im_end|>\n<|im_start|>assistant\n",
+      "input": 172,
+      "output": 24,
+      "text": "{\"days\":7,\"source\":\"Заказ хранится в пункте выдачи 7 дней.\"}",
+      "stop": "stop"
+    },
+    {
+      "order": "ADB",
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\nСколько дней хранится заказ в пункте выдачи?<|im_end|>\n<|im_start|>assistant\n",
+      "input": 172,
+      "output": 10,
+      "text": "{\"days\":7,\"source\":null}",
+      "stop": "stop"
+    },
+    {
+      "order": "BDA",
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\nСколько дней хранится заказ в пункте выдачи?<|im_end|>\n<|im_start|>assistant\n",
+      "input": 172,
+      "output": 21,
+      "text": "{\"type\": \"object\", \"properties\": {\"days\": null, \"source\": \"D\"}}",
+      "stop": "stop"
+    },
+    {
+      "order": "ABD",
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\nСколько дней хранится заказ в пункте выдачи?<|im_end|>\n<|im_start|>assistant\n",
+      "input": 172,
+      "output": 10,
+      "text": "{\"days\":7,\"source\":\"D\"}",
+      "stop": "stop"
+    },
+    {
+      "order": "BAD",
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\nСколько дней хранится заказ в пункте выдачи?<|im_end|>\n<|im_start|>assistant\n",
+      "input": 172,
+      "output": 10,
+      "text": "{\"days\":7,\"source\":\"D\"}",
+      "stop": "stop"
+    },
+    {
+      "order": "CAB",
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[C] Проверка качества занимает до 20 дней.\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\nСколько дней хранится заказ в пункте выдачи?<|im_end|>\n<|im_start|>assistant\n",
+      "input": 165,
+      "output": 17,
+      "text": "{\"type\": \"null\", \"days\": null, \"source\": null}",
+      "stop": "stop"
+    }
+  ],
+  "requests": [
+    {
+      "lang": "ru",
+      "task": 0,
+      "attempt": 1,
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\nСколько дней хранится заказ в пункте выдачи?<|im_end|>\n<|im_start|>assistant\n",
+      "instruction": 35,
+      "schema": 32,
+      "docs": 86,
+      "question": 19,
+      "input": 172,
+      "output": 29,
+      "text": "{\"days\":7,\"source\":\"Заказ хранится в пункте выдачи 7 дней. Продления нет.\"}",
+      "stop": "stop"
+    },
+    {
+      "lang": "ru",
+      "task": 1,
+      "attempt": 1,
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\nЧерез сколько дней после решения вернут деньги за товар с браком?<|im_end|>\n<|im_start|>assistant\n",
+      "instruction": 35,
+      "schema": 32,
+      "docs": 86,
+      "question": 23,
+      "input": 176,
+      "output": 20,
+      "text": "{\"type\": \"object\", \"properties\": {\"days\": null, \"source\": null}}",
+      "stop": "stop"
+    },
+    {
+      "lang": "ru",
+      "task": 1,
+      "attempt": 2,
+      "prompt": "<|im_start|>user\nОтветь по документам. Верни только JSON по схеме инструмента. Если ответа нет, оба поля null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[D] Заказ хранится в пункте выдачи 7 дней. Продления нет.\n[A] Качественный товар принимают обратно в течение 14 дней с получения, если сохранены товарный вид, пломбы и упаковка.\n[B] Деньги за товар с браком возвращают в течение 7 дней после решения о возврате.\nЧерез сколько дней после решения вернут деньги за товар с браком?<|im_end|>\n<|im_start|>assistant\n",
+      "instruction": 35,
+      "schema": 32,
+      "docs": 86,
+      "question": 23,
+      "input": 176,
+      "output": 16,
+      "text": "{\"type\":\"object\",\"properties\":{\"days\":null,\"source\":null}}",
+      "stop": "stop"
+    },
+    {
+      "lang": "en",
+      "task": 0,
+      "attempt": 1,
+      "prompt": "<|im_start|>user\nAnswer from the documents. Return only JSON matching the tool schema. If unknown, set both fields to null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[D] An order is held at the pickup point for 7 days. No extensions.\n[A] Goods of satisfactory quality can be returned within 14 days of receipt if their appearance, seals and packaging are intact.\n[B] Money for defective goods is returned within 7 days after the refund decision.\nHow many days is an order held at the pickup point?<|im_end|>\n<|im_start|>assistant\n",
+      "instruction": 25,
+      "schema": 32,
+      "docs": 61,
+      "question": 17,
+      "input": 135,
+      "output": 9,
+      "text": "{\"days\":7,\"source:null}",
+      "stop": "stop"
+    },
+    {
+      "lang": "en",
+      "task": 1,
+      "attempt": 1,
+      "prompt": "<|im_start|>user\nAnswer from the documents. Return only JSON matching the tool schema. If unknown, set both fields to null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[D] An order is held at the pickup point for 7 days. No extensions.\n[A] Goods of satisfactory quality can be returned within 14 days of receipt if their appearance, seals and packaging are intact.\n[B] Money for defective goods is returned within 7 days after the refund decision.\nHow many days after the refund decision is money for defective goods returned?<|im_end|>\n<|im_start|>assistant\n",
+      "instruction": 25,
+      "schema": 32,
+      "docs": 61,
+      "question": 19,
+      "input": 137,
+      "output": 10,
+      "text": "{\"days\":7,\"source\":null}",
+      "stop": "stop"
+    },
+    {
+      "lang": "en",
+      "task": 1,
+      "attempt": 2,
+      "prompt": "<|im_start|>user\nAnswer from the documents. Return only JSON matching the tool schema. If unknown, set both fields to null.\n{\"type\":\"object\",\"properties\":{\"days\":{\"type\":[\"integer\",\"null\"]},\"source\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"days\",\"source\"]}\n[D] An order is held at the pickup point for 7 days. No extensions.\n[A] Goods of satisfactory quality can be returned within 14 days of receipt if their appearance, seals and packaging are intact.\n[B] Money for defective goods is returned within 7 days after the refund decision.\nHow many days after the refund decision is money for defective goods returned?<|im_end|>\n<|im_start|>assistant\n",
+      "instruction": 25,
+      "schema": 32,
+      "docs": 61,
+      "question": 19,
+      "input": 137,
+      "output": 10,
+      "text": "{\"days\":7,\"source\":null}",
+      "stop": "stop"
+    }
+  ]
+}

@@ -335,32 +335,41 @@ class ScalingLines(Flowable):
         c.setFillColor(PAPER);c.roundRect(0,0,self.width,self.height,6,fill=1,stroke=0)
         c.setFillColor(INK);c.setFont('NotoBold',9)
         c.drawString(14,self.height-23,'ПРИ УДВОЕНИИ КОНТЕКСТА РАСТУТ РАЗНЫЕ РЕСУРСЫ')
-        x0,y0,x1,y1=67,43,self.width-25,self.height-52
+        x0,y0,x1,y1=67,43,self.width-108,self.height-59
         c.setStrokeColor(INK);c.setLineWidth(.8);c.line(x0,y0,x1,y0);c.line(x0,y0,x0,y1)
-        c.setFont('Noto',7);c.setFillColor(MID)
+        c.setFont('Noto',8.5);c.setFillColor(MID)
         for val in (0,4,8,12,16):
             y=y0+(y1-y0)*val/16
             c.setStrokeColor(RULE);c.line(x0,y,x1,y)
             c.setFillColor(MID);c.drawRightString(x0-6,y-2,f'{val}×')
         lengths=(512,1024,2048)
         base_pairs=512*513/2
-        series=[(LIME,[n*(n+1)/2/base_pairs for n in lengths]),
+        pairs=colors.HexColor('#557E23')
+        series=[(pairs,[n*(n+1)/2/base_pairs for n in lengths]),
                 (BLUE,[n/512 for n in lengths])]
         xs=[x0+(x1-x0)*i/2 for i in range(3)]
-        for color,ys in series:
+        for index,(color,ys) in enumerate(series):
             c.setStrokeColor(color);c.setFillColor(color);c.setLineWidth(2.4)
             path=c.beginPath()
             for i,yval in enumerate(ys):
                 y=y0+(y1-y0)*yval/16
                 (path.moveTo if i==0 else path.lineTo)(xs[i],y)
-                c.circle(xs[i],y,3.4,fill=1,stroke=0)
+                if index:
+                    c.rect(xs[i]-3.2,y-3.2,6.4,6.4,fill=1,stroke=0)
+                else:
+                    c.circle(xs[i],y,4,fill=1,stroke=0)
+            c.setDash([6,3] if index else [])
             c.drawPath(path,stroke=1)
-        c.setFillColor(INK);c.setFont('Noto',7.5)
+            c.setDash([])
+            c.setFillColor(INK)
+            c.setFont('NotoBold',9)
+            c.drawString(x1+9,y-3,'Слоты KV · 4×' if index else 'Пары · около 16×')
+        c.setFillColor(INK);c.setFont('Noto',8.5)
         for x,n in zip(xs,lengths):c.drawCentredString(x,29,str(n))
         c.drawCentredString((x0+x1)/2,14,'число позиций n')
-        c.setFillColor(LIME);c.roundRect(75,self.height-41,9,6,2,fill=1,stroke=0)
+        c.setFillColor(pairs);c.circle(79.5,self.height-38,3.7,fill=1,stroke=0)
         c.setFillColor(INK);c.drawString(87,self.height-42,'разрешённые пары attention')
-        c.setFillColor(BLUE);c.roundRect(280,self.height-41,9,6,2,fill=1,stroke=0)
+        c.setFillColor(BLUE);c.rect(281,self.height-41,6.4,6.4,fill=1,stroke=0)
         c.setFillColor(INK);c.drawString(292,self.height-42,'слоты KV cache')
 
 

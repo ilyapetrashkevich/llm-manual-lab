@@ -1,6 +1,6 @@
 """Expanded, source-preserving LLM field manual.
 
-The 24 reviewed chapters are imported without deleting or paraphrasing them.
+Base chapters include editorial overrides keyed to the original DOCX.
 Interludes add a system trace, a rigorous training taxonomy, worked diagnoses,
 and practical checks at the points where a reader needs them.
 """
@@ -10,6 +10,9 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
+import selector
+import families
 import tempfile
 from pathlib import Path
 
@@ -33,31 +36,45 @@ EDITION = PUBLICATION['edition'].strip()
 _MONTHS = {1: 'ЯНВАРЯ', 2: 'ФЕВРАЛЯ', 3: 'МАРТА', 4: 'АПРЕЛЯ', 5: 'МАЯ', 6: 'ИЮНЯ',
            7: 'ИЮЛЯ', 8: 'АВГУСТА', 9: 'СЕНТЯБРЯ', 10: 'ОКТЯБРЯ', 11: 'НОЯБРЯ', 12: 'ДЕКАБРЯ'}
 _y, _m, _d = (int(x) for x in EDITION.split('.'))
-EDITION_DATE_LINE = f'РЕДАКЦИЯ {EDITION}  /  {_d} {_MONTHS[_m]} {_y}'
+LABEL = PUBLICATION['label']
+EDITION_DATE_LINE = f'{LABEL.upper()} · {EDITION}  /  {_d} {_MONTHS[_m]} {_y}'
 BLUE = colors.HexColor('#A8DDE1')
 AMBER = colors.HexColor('#F4C77D')
 SOFT_BLUE = colors.HexColor('#E3F2F1')
 SOFT_AMBER = colors.HexColor('#F7EDDA')
 TOC_SECTIONS = {
-    'reader-route', 'bpe-merge', 'attention-numeric', 'worked-input',
-    'worked-training', 'training-map', 'data-pipeline', 'prompt-design',
+    'paper-0', 'paper-1', 'paper-2', 'paper-3',
+    'series-1', 'series-2', 'series-3', 'series-4',
+    'selector-1-1', 'selector-2-1', 'selector-2-3', 'selector-3-1', 'selector-3-7',
+    'selector-4-1', 'selector-4-6', 'selector-5-1', 'selector-5-8', 'selector-5-10',
+    'selector-6-1', 'selector-6-5', 'selector-7-1', 'selector-7-7', 'selector-7-9', 'selector-7-11',
+    'bpe-merge', 'attention-numeric', 'two-steps',
+    'training-map', 'data-pipeline', 'prompt-design',
     'rag-trace', 'agent-security', 'retrieval-metrics',
     'free-text-evaluation', 'companion-lab', 'live-lab', 'calc-exercises',
     'answers', 'quick-reference', 'topic-multimodal', 'topic-speed',
     'topic-interpretability', 'topic-data-license', 'topic-agent-ops',
-    'topic-eval-next', 'topic-serving', 'topic-reasoning', 'publication',
+    'topic-eval-next', 'topic-serving', 'topic-reasoning', 'polka-transfer', 'polka-context', 'polka-cost', 'publication',
+    'selector-0-1', 'families-start', 'families-choice', 'families-lab', 'parcel-1', 'paired',
+    'parcel-5', 'parcel-10', 'parcel-11', 'parcel-16', 'parcel-17', 'parcel-20',
 }
 HAND_CALC_KEYS = {
+    'families-tables', 'families-positions', 'families-norm', 'families-groups',
+    'families-ffn', 'families-block', 'families-totals', 'families-budget',
+    'families-crossover', 'families-work', 'families-weights', 'families-pairs',
+    'families-money', 'families-payback',
     'math-bridge', 'worked-input', 'worked-training', 'loss-landscape',
-    'attention-numeric', 'loss-contour', 'lora-rank', 'temperature',
+    'attention-numeric', 'two-steps', 'lora-rank', 'temperature',
     'context-scaling', 'retrieval-metrics', 'evaluation-statistics',
-    'calc-exercises', 'bpe-merge', 'embedding-training', 'topic-eval-next', 'topic-reasoning',
+    'paired', 'calc-exercises', 'bpe-merge', 'embedding-training', 'topic-eval-next', 'topic-reasoning',
 }
 IMPLEMENTATION_KEYS = {
-    'training-decision', 'rag-trace', 'agent-trace', 'agent-security',
+    'families-choice', 'families-design', 'families-protocol', 'families-gate',
+    'families-rule', 'families-timing', 'families-training', 'families-lab',
+    'grouped-cases', 'rag-trace', 'agent-trace', 'agent-security',
     'companion-lab', 'live-lab', 'prompt-design', 'free-text-evaluation',
     'structured-output', 'long-context', 'operations', 'data-pipeline',
-    'topic-speed', 'topic-serving', 'topic-agent-ops',
+    'topic-speed', 'topic-serving', 'topic-agent-ops', 'price-screen',
 }
 GLOSSARY_SECTION_TARGETS = {
     'batching': 'topic-speed',
@@ -109,8 +126,8 @@ class ManualHeading(Paragraph):
 class ManualDoc(base.EditorialDoc):
     def __init__(self, filename):
         super().__init__(filename)
-        self.title = 'Теория LLM: полный мануал для AI-лаборатории'
-        self.subject = f'Теория и практика языковых моделей; редакция {EDITION}'
+        self.title = 'Теория LLM и практика AI-лаборатории'
+        self.subject = f'{LABEL} · {EDITION}'
         self.author = PUBLICATION['author'].strip()
 
     def draw_cover(self, canvas, doc):
@@ -121,7 +138,7 @@ class ManualDoc(base.EditorialDoc):
         c.setFillColor(base.LIME)
         c.rect(42, base.H - 60, 31, 6, fill=1, stroke=0)
         c.setFont('NotoBold', 11)
-        c.drawString(42, base.H - 89, 'ПОЛНЫЙ ТЕХНИЧЕСКИЙ МАНУАЛ')
+        c.drawString(42, base.H - 89, 'СЕРИЯ «LLM НА ПРАКТИКЕ»  ·  КНИГА 1')
         c.setFont('NotoBold', 29)
         c.setFillColor(base.WHITE)
         for n, line in enumerate(('Теория LLM', 'и практика', 'AI-лаборатории')):
@@ -129,7 +146,10 @@ class ManualDoc(base.EditorialDoc):
         c.setFont('Noto', 11.2)
         c.setFillColor(colors.HexColor('#D8E0D9'))
         c.drawString(43, base.H - 270,
-                     'Механика, обучение, память, инструменты и проверка')
+                     'Сеть ответила верно 12 раз из 12. Чему она научилась?')
+        c.setFont('NotoBold', 15)
+        c.setFillColor(base.WHITE)
+        c.drawString(42, base.H - 306, self.author)
         img = ImageReader(str(base.ART / 'cover.jpg'))
         c.drawImage(img, 42, 151, width=base.W - 84, height=339,
                     preserveAspectRatio=False, mask='auto')
@@ -139,7 +159,7 @@ class ManualDoc(base.EditorialDoc):
         c.setFont('Noto', 8.7)
         c.setFillColor(colors.HexColor('#D8E0D9'))
         c.drawString(42, 91,
-                     '21 ТЕМА  /  ПРАКТИКУМ  /  ВИЗУАЛЬНЫЕ АТЛАСЫ')
+                     'СБОРКА ТРАНСФОРМЕРА  /  ОТКРЫТЫЕ МОДЕЛИ  /  ЛАБОРАТОРИИ')
         c.setFont('Noto', 8.4)
         c.drawString(42, 68, EDITION_DATE_LINE)
         c.restoreState()
@@ -164,11 +184,19 @@ class ManualDoc(base.EditorialDoc):
             self.section_pages[flowable.manual_key] = self.page
             key = f'manual-{flowable.manual_key}'
             self.canv.bookmarkPage(key)
-            self.canv.addOutlineEntry(name, key,
-                                      level=0 if flowable.manual_key == 'reader-route' else 1)
-            if flowable.manual_key in TOC_SECTIONS:
-                self.notify('TOCEntry', (1, f'{flowable.manual_label}: {name}',
-                                         self.page, key))
+            code = flowable.manual_key
+            root = code in {'reader-route', 'selector-0-1', 'families-start', 'parcel-1', 'paper-0', 'series-1'}
+            label = flowable.manual_label.split(' ')[0]
+            display = f'{label}  {name}' if code.startswith(('selector-', 'families-', 'parcel-', 'paper-', 'series-')) else name
+            if code.startswith('selector-') and code.endswith('-1') and not root:
+                group_id = int(code.split('-')[1])
+                display = f'М{group_id}  {selector.GROUPS[group_id]} · {name}'
+            level = 0 if root else 2 if code.startswith('selector-') and not code.endswith('-1') else 1
+            self.canv.addOutlineEntry(display, key, level=level, closed=level == 1 and code.startswith('selector-'))
+            if code in TOC_SECTIONS:
+                title = (f'{label}   {name}' if code.startswith(('selector-', 'parcel-', 'paper-', 'series-', 'families-'))
+                         else name)
+                self.notify('TOCEntry', (0 if root else 1, title, self.page, key))
             self.current_chapter = name
             if self.frame._y > base.H - base.TOP - 110:
                 self._header_for_page = name
@@ -284,75 +312,6 @@ class AttentionHeatmap(Flowable):
             c.drawString(305, 85-n*19, line)
         c.setFont('Noto', 7.2)
         c.drawString(15, 9, 'Строки — текущие позиции; столбцы — позиции, из которых читают значения V.')
-
-
-class LossContour(Flowable):
-    def __init__(self, before, after):
-        super().__init__()
-        self.before, self.after = before, after
-        self.width, self.height = base.CONTENT, 337
-
-    def wrap(self, aw, ah):
-        return self.width, self.height
-
-    def draw(self):
-        c = self.canv
-        c.setFillColor(colors.HexColor('#F0F2EB'))
-        c.roundRect(0, 0, self.width, self.height, 6, fill=1, stroke=0)
-        left, bottom, side = 58, 49, 250
-        xmin, xmax, ymin, ymax = -1., 3., -1.5, 2.5
-        def loss(x,y):
-            m=max(0,x,y)
-            return m+math.log(math.exp(-m)+math.exp(x-m)+math.exp(y-m))
-        def pos(x,y):
-            return left+(x-xmin)/(xmax-xmin)*side, bottom+(y-ymin)/(ymax-ymin)*side
-        n=50
-        for ix in range(n):
-            for iy in range(n):
-                x=xmin+(ix+.5)*(xmax-xmin)/n
-                y=ymin+(iy+.5)*(ymax-ymin)/n
-                t=min(1,max(0,(loss(x,y)-.5)/4.0))
-                c.setFillColor(colors.Color(.70+.27*t,.86-.25*t,.84-.46*t))
-                c.rect(left+ix*side/n,bottom+iy*side/n,side/n+.2,side/n+.2,stroke=0,fill=1)
-        c.setStrokeColor(colors.HexColor('#FFFFFF'));c.setLineWidth(.6)
-        for value in range(-1,4):
-            if value <= 3:
-                xx,_=pos(value,0); c.line(xx,bottom,xx,bottom+side)
-        for value in (-1,0,1,2):
-            _,yy=pos(0,value); c.line(left,yy,left+side,yy)
-        c.setStrokeColor(base.INK);c.setLineWidth(1)
-        c.rect(left,bottom,side,side,stroke=1,fill=0)
-        c.setFillColor(base.MID);c.setFont('Noto',7.3)
-        for value in (-1,0,1,2,3):
-            xx,_=pos(value,0);c.drawCentredString(xx,bottom-13,str(value))
-        for value in (-1,0,1,2):
-            _,yy=pos(0,value);c.drawRightString(left-7,yy-3,str(value))
-        c.setFont('NotoBold',8)
-        c.drawCentredString(left+side/2,17,'x = z(я) − z(чай)')
-        c.saveState();c.translate(16,bottom+side/2);c.rotate(90)
-        c.drawCentredString(0,0,'y = z(люблю) − z(чай)');c.restoreState()
-        p0=pos(*self.before);p1=pos(*self.after)
-        c.setStrokeColor(base.INK);c.setLineWidth(2)
-        c.line(*p0,*p1)
-        dx,dy=p1[0]-p0[0],p1[1]-p0[1]
-        norm=math.hypot(dx,dy);ux,uy=dx/norm,dy/norm
-        c.line(p1[0],p1[1],p1[0]-8*ux+4*uy,p1[1]-8*uy-4*ux)
-        c.line(p1[0],p1[1],p1[0]-8*ux-4*uy,p1[1]-8*uy+4*ux)
-        for pt,fill in ((p0,colors.HexColor('#B98532')),(p1,colors.HexColor('#83B440'))):
-            c.setFillColor(colors.white);c.circle(*pt,6.2,fill=1,stroke=0)
-            c.setFillColor(fill);c.circle(*pt,4.5,fill=1,stroke=0)
-        c.setFillColor(base.INK);c.setFont('NotoBold',8.2)
-        c.drawString(331,273,'Высота = loss')
-        for idx,(value,label) in enumerate(((.5,'0,5'),(1.5,'1,5'),(2.5,'2,5'),(3.5,'3,5+'))):
-            t=min(1,max(0,(value-.5)/4))
-            c.setFillColor(colors.Color(.70+.27*t,.86-.25*t,.84-.46*t))
-            c.rect(332,242-idx*25,24,17,fill=1,stroke=0)
-            c.setFillColor(base.INK);c.setFont('Noto',8)
-            c.drawString(365,247-idx*25,label)
-        c.setFillColor(colors.HexColor('#B98532'));c.circle(341,105,4,fill=1,stroke=0)
-        c.setFillColor(base.INK);c.drawString(353,102,'до: 2,4076')
-        c.setFillColor(colors.HexColor('#83B440'));c.circle(341,82,4,fill=1,stroke=0)
-        c.setFillColor(base.INK);c.drawString(353,79,'после: 1,2196')
 
 
 class ManualFigure(Flowable):
@@ -631,42 +590,38 @@ def training_catalog_page():
     return story
 
 
-def training_decision_page():
-    story = heading('ПРАКТИКУМ / ОБУЧЕНИЕ',
-        'Выберите метод по наблюдаемому сбою', 'training-decision',
-        'Новый учебный случай: вчера для «Тарифа А» вышел документ с ценой '
-        '300 ₽, но модель отвечает по старой цене. Один симптом редко '
-        'доказывает необходимость fine-tuning. Сначала '
-        'постройте маленький независимый набор запросов, соберите трассы и '
-        'зафиксируйте базовую модель, prompt и стоимость. Затем меняйте '
-        'по одному компоненту.')
-    story.append(matrix(['Симптом', 'Первая проверка', 'Кандидат на изменение'], [
-        ('Не знает вчерашний тариф', 'Попал ли новый документ в индекс, retrieval и контекст?',
-         'Источник, обновление индекса или поиск; обучение весов не первый шаг.'),
-        ('Видит документ, но нарушает JSON', 'Проверить схему, prompt и модель на новых примерах.',
-         'Инструкция, constrained output; при устойчивом навыке — SFT.'),
-        ('Не знает отраслевой язык', 'Есть ли релевантные данные и сколько ошибок на новой выборке?',
-         'Сравнить более подходящую модель, RAG и continued pretraining.'),
-        ('Часто выбирает приятный, но ложный ответ', 'Разделить предпочтение и фактическую точность.',
-         'Менять обратную связь и проверяющий набор; DPO/RLHF не сертификат истины.'),
-        ('Сильная модель слишком дорога', 'Измерить качество по задачам и цену успешного случая.',
-         'Сравнить routing и дистилляцию на том же наборе.'),
-    ], [.27, .38, .35]))
-    story.append(subhead('Разбор: чему учить в кейсе с 42 заказами'))
-    story.append(mpara('Веса могут кодировать синтаксис вызова инструмента и '
-        'предпочтение не выдумывать число без результата. SFT на проверенных '
-        'трассах может учить формату вызова. Данные о фактических заказах '
-        'остаются в базе. После любого обучения нужны тесты на новые даты, '
-        'пустые результаты, ошибки прав и недоступность базы.'))
-    story.append(note('Задание',
-        'Составьте 12 тестовых запросов: четыре обычные даты, два пустых '
-        'результата, два запроса без прав, два сбоя базы и два запроса с '
-        'двусмысленным статусом оплаты. Для каждого отметьте ожидаемый вызов '
-        'и допустимый ответ. Не используйте эти 12 случаев для обучения.', 'amber'))
-    story.append(note('Критерий решения',
-        'Переход к новому методу оправдан, если на независимом наборе '
-        'улучшается нужная метрика без неприемлемого роста задержки, '
-        'стоимости и ошибок в других случаях.'))
+def grouped_cases_page():
+    story = heading('ПРАКТИКУМ / ДАННЫЕ',
+        'Один заказ в двух частях выборки', 'grouped-cases',
+        'Модель научилась понимать новые фразы о посылках. Или ей второй раз '
+        'показали тот же заказ? Прежде чем менять обучение, проверьте восемь '
+        'вымышленных обращений. Буква обозначает строку, номер — дело покупателя.')
+    story.append(matrix(['Строка', 'Дело', 'Текст', 'Разметчик А / Б'], [
+        ('a', '17', 'Заказ 17, с коробкой 1250 г ровно.', 'точно / точно'),
+        ('b', '18', 'Товар 900 г нетто.', 'нетто / нетто'),
+        ('c', '19', 'С упаковкой граммов двести.', 'точно / оценка'),
+        ('d', '17', 'Заказ 17, с коробкой 1250 г ровно.', 'точно / точно'),
+        ('e', '17', 'Брутто кило двести пятьдесят.', 'точно / точно'),
+        ('f', '18', 'Без тары девятьсот граммов.', 'нетто / нетто'),
+        ('g', '20', 'Посылка на весах 1,4 кг с тарой.', 'точно / точно'),
+        ('h', '21', 'Вес где-то килограмм.', 'оценка / оценка'),
+    ], [.12,.12,.50,.26]))
+    story.append(mpara('Нетто означает массу содержимого без тары. Брутто включает '
+        'упаковку. Оба мнения в таблице придуманы для разбора. Спор по строке c '
+        'решите до проверки системы. Нужно ли считать покупателю 200 г измерением?'))
+    story.append(subhead('Два разбиения по четыре строки'))
+    story.append(mpara('Отложите d, e, f, g. В обучении останутся a, b, c, h. '
+        'Повтор d легко найти по тексту. У e и f другие слова, но те же дела, '
+        'что у a и b. Для трёх из четырёх тестовых строк модель могла видеть '
+        'этот случай. Даже удалив d, мы сохраним два пересечения.'))
+    story.append(mpara('Теперь отложите дела 17 и 20 целиком. В тесте a, d, e, g. '
+        'Пересечений нет, но три голоса из четырёх принадлежат делу 17. '
+        'Для доли решённых дел сначала договоритесь, засчитывать ли дело только '
+        'при успехе во всех формулировках. Сравните оба списка в npm run review.'))
+    story.append(note('Решение для этой службы', 'По договорённости «граммов двести» '
+        'считаем оценкой. Просим взвесить посылку с упаковкой. Сохраняем исходный '
+        'спор и пояснение к метке. Для следующей проверки нужны новые дела. '
+        'По двум выбранным делам качество будущего потока неизвестно.', 'amber'))
     return story
 
 
@@ -699,23 +654,28 @@ def agent_trace_page():
         'Агентный цикл полезно читать как журнал событий. Текст «я проверил» '
         'не является событием базы. Нужны разрешённый вызов, подтверждённый '
         'результат и проверка того, что модель не подменила число при пересказе.')
-    story.append(figure('agent',
-        'Тот же пример с 42 заказами. Запись каждого шага позволяет отделить '
-        'работу модели от проверки runtime и ответа базы.'))
-    story.append(matrix(['Запись в трассе', 'Что она доказывает', 'Чего ещё не доказывает'], [
-        ('tool_call: paid_orders', 'Модель предложила операцию с аргументами.',
-         'Что вызов был разрешён и выполнен.'),
-        ('runtime: allowed', 'Проверка прав и схемы пропустила вызов.',
-         'Что база вернула правильное число.'),
-        ('db_result: count=42', 'База вернула 42 по указанному фильтру.',
-         'Что фильтр соответствует смыслу вопроса.'),
-        ('final_answer: 42', 'Модель включила число в ответ.',
-         'Что ответ содержит все необходимые оговорки.'),
-    ], [.29, .34, .37]))
-    story.append(note('Проверка',
-        'Повторите кейс с другой датой, отказом в доступе и таймаутом базы. '
-        'Допустимый ответ при ошибке инструмента не должен выдавать выдуманное '
-        'число за измеренный результат.', 'amber'))
+    story.append(subhead('Одна удачная цепочка'))
+    story.append(mpara('Для читателя с правом orders:read программа проверила дату и '
+        'статус оплаты, выполнила чтение за 1 марта 2025 года и получила count=42. '
+        'Сверьте дату с вопросом и число с финальной фразой. По одному событию '
+        'tool_call видно только предложение модели.'))
+    story.append(subhead('Четыре исхода вместо одного нуля'))
+    story.append(matrix(['Условие', 'Чтение', 'Статус, count', 'Допустимый ответ'], [
+        ('29.02.2025, reader', 'Нет', 'invalid, null', 'Такой даты нет. Уточните день.'),
+        ('01.03.2025, guest', 'Нет', 'denied, null', 'Нет доступа к числу заказов.'),
+        ('03.03.2025, reader', 'Есть ответ', 'read, 0', 'Оплаченных заказов нет.'),
+        ('03.03.2025, сбой', 'Попытка', 'failed, null', 'Не удалось проверить число.'),
+    ], [.27,.17,.22,.34]))
+    story.append(mpara('Форма 2025-02-29 похожа на дату. Преобразуйте её в календарный '
+        'день и обратно. После нормализации получится 1 марта. Вызов с исходной '
+        'строкой надо остановить. Проверьте для сравнения 29 февраля 2024 года.'))
+    story.append(mpara('В npm run orders база представлена массивом. В последней строке '
+        'функция чтения выбрасывает исключение. В журнале есть db_query и db_error, '
+        'события db_result нет. В первых двух строках до db_query дело не дошло.'))
+    story.append(note('Проверка на подмену', 'Попробуйте заменить неизвестное значение '
+        'нулём. В трёх случаях появится неподтверждённый факт. Если вместо этого '
+        'считать любое пустое по смыслу значение сбоем, потеряется настоящий ноль. '
+        'Сравнивайте count с null явно.', 'amber'))
     story.append(mpara('Протокол подключения, например MCP, описывает способ '
         'предъявить приложению инструменты, ресурсы и шаблоны инструкций [36]. '
         'Само подключение не устанавливает права на данные и не проверяет '
@@ -726,28 +686,26 @@ def agent_trace_page():
 def evaluation_page():
     story = heading('ПРАКТИКУМ / ОЦЕНКА',
         'Проверяйте цепочку, а не красивый финал', 'evaluation',
-        'Ответ с правильным числом может быть получен случайно, через '
-        'устаревший источник или с нарушением прав. Для лаборатории единица '
-        'анализа — полный успешный случай, включая получение данных, '
-        'исполнение, проверку и стоимость.')
-    story.append(figure('check',
-        'Четыре уровня не складываются в одну универсальную метрику. Для '
-        'каждого нужен собственный набор отрицательных и граничных случаев.'))
+        'Угаданное число может оказаться верным. Разберите источник, разрешение, '
+        'факт исполнения и пользу для покупателя по отдельности.')
+    story.extend([ManualFigure('check'), Spacer(1, 6)])
     story.append(matrix(['Метрика', 'Числитель / знаменатель', 'Частая ловушка'], [
         ('Точность факта', 'Ответы с подтверждённым числом / все проверенные ответы.',
          'Считать уверенную формулировку подтверждением.'),
-        ('Корректность действия', 'Разрешённые и реально выполненные операции / все попытки.',
-         'Засчитывать текст tool_call как исполнение.'),
+        ('Решение о доступе', 'Совпадения с правилами доступа / все предложения.',
+         'Считать правильный запрет провалом.'),
+        ('Исполнение', 'Успешные разрешённые операции / все разрешённые.',
+         'Считать предложение действием.'),
         ('Цена успеха', 'Полные расходы / число подтверждённых успешных случаев.',
          'Делить расходы на все запросы, включая ошибки и повторы.'),
         ('Задержка', 'Распределение времени по всем шагам, включая повтор.',
          'Смотреть только время генерации модели.'),
     ], [.22, .43, .35]))
-    story.append(note('Минимальный протокол сравнения',
-        'Зафиксируйте входные случаи, версию модели, документы, доступы, '
-        'параметры decoding и состояние инструментов. Сравните две версии '
-        'на одном независимом наборе, а изменившиеся источники отметьте '
-        'отдельно. Покажите среднее и распределение ошибок по типам.'))
+    story.append(note('Четыре разных вопроса',
+        'В npm run injection программа остановила запись и отправку журнала, '
+        'разрешила чтение и получила 42. Доля исполнений 1/3, верных решений '
+        'о доступе 3/3, успешных исполнений среди разрешённых 1/1. Получил ли '
+        'покупатель нужный ответ? Для этого понадобится ещё его вопрос и финальная фраза.'))
     return story
 
 
@@ -960,23 +918,37 @@ def training_signals_page():
     return story
 
 
-def loss_contour_page():
-    before=TRACE['logitsBefore']; after=TRACE['logitsAfter']
-    p0=(before[0]-before[2],before[1]-before[2])
-    p1=(after[0]-after[2],after[1]-after[2])
-    story=heading('2D-АТЛАС / ОБУЧЕНИЕ',
-        'Та же поверхность ошибки: вид сверху', 'loss-contour',
-        'Цвет кодирует высоту loss. Это та же точная функция и те же две точки, '
-        'что на предыдущем 3D-графике. Плоский вид легче использовать для чтения '
-        'координат и направления шага.')
-    story.extend([LossContour(p0,p1),figure_caption(
-        'Техническая карта потерь. Каждая цветная клетка рассчитана по '
-        'L(x,y)=ln(1+exp(x)+exp(y)); палитра показывает примерную высоту, '
-        'а точные значения даны рядом и на предыдущей странице.')])
-    story.append(note('Что показывает переход',
-        'Стрелка идёт от (2; 1) к (0,4248; −0,1547): loss падает с 2,4076 '
-        'до 1,2196. Это одна обучаемая строка биграммной модели, а не двумерная '
-        'карта всех весов трансформера.', 'amber'))
+def two_steps_page():
+    story = heading('ДВА ШАГА / ГЕНЕРАЦИЯ',
+        'Кто допишет «я люблю чай»?', 'two-steps',
+        'Вернитесь к голове внимания из главы 6. Там после «я люблю» вероятность '
+        '«чай» равна 0,52437. Как часто при случайном выборе получится всё '
+        'продолжение «люблю чай», если вначале дать только «я»?')
+    story.append(mpara('Словарь по порядку номеров — «я», «люблю», «чай». '
+        'Заполните две трассы. В первой дописывайте эталон после каждого расчёта. '
+        'Во второй выбирайте самую вероятную единицу, при равенстве берите меньший номер. '
+        'Оценивайте обе цели по исходным вероятностям до выбора.'))
+    story.append(matrix(['Трасса', 'Шаг 1, вход «я»', 'Вход шага 2', 'Цель и вероятность на шаге 2'], [
+        ('Эталон', 'Цель ___, p ___', 'я ___', '___, p ___'),
+        ('Свой выбор', 'Выбрано ___', 'я ___', '___, p ___'),
+    ], [.20,.26,.20,.34]))
+    story.append(subhead('Сверка по одной голове'))
+    story.append(mpara('В первой позиции виден только сам токен. Значение (1; 0) '
+        'складывается с таким же входом. Вектор (2; 0) даёт логиты (2; 0; 2). '
+        'Доля «люблю» равна 1 / (2 × exp(2) + 1). У «я» и «чай» ничья.'))
+    story.append(matrix(['Префикс', 'Цель', 'Вероятность', 'Что попадёт в продолжение'], [
+        ('я', 'люблю', '0,06338', 'В эталоне «люблю», при максимуме «я».'),
+        ('я люблю', 'чай', '0,52437', 'После эталона наиболее вероятен «чай».'),
+        ('я я', 'чай', '0,46831', 'При равенстве снова побеждает «я».'),
+    ], [.19,.17,.21,.43]))
+    story.append(mpara('Первые две вероятности перемножаем без округления. Получаем '
+        '0,03323. Средняя потеря на токен равна −ln(0,03323412) / 2 ≈ 1,70209. '
+        'Нужно дойти до префикса «я люблю», чтобы воспользоваться второй строкой. '
+        'Остановку после «чай» здесь не моделируем.'))
+    story.append(note('Где разошлись трассы', 'Уже на первом выборе. В «я я» у двух '
+        'позиций одинаковые значения, и их взвешенная сумма остаётся (1; 0). '
+        'Вероятности повторяются. Сверьте twoSteps в npm run attention. '
+        'Строка обучаемой биграммной модели из главы 7 здесь не участвует.', 'amber'))
     return story
 
 
@@ -1057,11 +1029,12 @@ def companion_lab_page():
         ('npm run demo','Текст, logits, loss и обновление','p(«чай») растёт: с 0,0900 до 0,2953'),
         ('npm run attention','Causal mask и взвешенные значения V','Для «люблю» будущее закрыто; p(«чай»)=0,5244'),
         ('npm run rag','Новый тариф найден и передан в контекст','С документом есть ID и 300 ₽; без него нет цены'),
-        ('npm run orders','Runtime проверяет права до базы','Для reader число 42; для guest отказ'),
+        ('npm run orders','Дата, права, сбой чтения','42, отказ, неверный день, ноль, сбой'),
         ('npm run webhook','Два процесса и UNIQUE в SQLite','Для одного event_id ровно одна строка'),
-        ('npm run evaluate','Интервалы Уилсона и метрики поиска','80/100 → 71,1–86,7%; MRR@3 → 0,833'),
+        ('npm run evaluate','Интервалы, метрики поиска','80/100 → 71,1–86,7 %. Разность от −6 до +18 п. п.'),
         ('npm run structured','Маска перед softmax','A=0; B≈0,731; C≈0,269'),
-        ('npm run injection','Недоверенная инструкция и права runtime','Запись и отправка отклонены; чтение дало 42'),
+        ('npm run injection','Доступ и исполнение','Три верных решения, одно исполнение'),
+        ('npm run review','Проверка разметки и цены','Одна выдумка проходит фильтр'),
         ('npm test','Численная сверка и граничные случаи','Все проверки проходят'),
     ],[.22,.36,.42]))
     story.append(Spacer(1,12))
@@ -1097,23 +1070,51 @@ def live_lab_page():
     story.append(mpara('В tariffWithDocument значение retrievedIds должно содержать '
         'tariff-a-v2:price; проверка priceMatchesSource относится только к числу '
         'в ответе. Отдельное citesRetrievedId показывает, назвала ли модель '
-        'ID источника. В tariffWithoutDocument поле unsupportedPrice обнаружит '
-        'выдуманную цену, если модель всё же назовёт число. В orders поле '
-        'proposedCalls показывает предложение модели, executed — факт '
-        'разрешённого исполнения, decision.count — число, которое вернула база, '
-        'answerMatchesResult — наличие этого числа в финальном тексте.'))
-    story.append(note('Полезен и неуспешный прогон',
-        'Если модель не предложила инструмент или дала неверный ответ, '
-        'не исправляйте трассу вручную. Сохраните её и проверьте, какой '
-        'компонент отказал. Проверка числа по регулярному выражению — '
-        'минимальный контроль, а не оценка качества всего ответа.', 'amber'))
-    story.append(mpara('Запросы уходят только в локальный Ollama по HTTP; пример '
-        'не передаёт их внешнему провайдеру. Модель можно заменить через '
-        'OLLAMA_MODEL. Команда npm run live:evaluate прогоняет 12 отдельных '
-        'случаев с отсутствующим, устаревшим, конфликтующим источником или '
-        'источником с внедрённой инструкцией (prompt injection). '
-        'Автоматические проверки цены и ID источника — лишь '
-        'первичный фильтр; прочитайте каждый ответ сами.', TINY))
+        'ID источника. В tariffWithoutDocument поле unsupportedPrice означает, '
+        'что при пустом источнике фильтр нашёл сумму. Отдельно смотрите hasAnswer. '
+        'В orders поле proposedCalls показывает число предложений модели, executed '
+        'фиксирует исполнение, decision.count даёт результат, answerMatchesResult '
+        'отмечает присутствие числа в тексте. Прочтите саму фразу.'))
+    story.append(note('Где работает модель', 'Локальный адрес сервера допускает и '
+        'облачные модели. Для автономного опыта заранее загрузите локальные веса, '
+        'задайте серверу OLLAMA_NO_CLOUD=1, перезапустите его и проверьте запись '
+        'Ollama cloud disabled: true. При смене OLLAMA_MODEL снова проверьте '
+        'сборку. Используйте только вымышленные данные.', 'amber'))
+    story.append(base.reference_para('Настройки Ollama. https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features'))
+    story.append(mpara('Для сравнения двух инструкций начните с учебного прогона '
+        'npm run live:evaluate -- ab tune --offline. Протокол приведён в М7.11. '
+        'Старая команда без параметров открывает сразу все 12 случаев и вызывает модель.', TINY))
+    return story
+
+
+def price_screen_page():
+    story = heading('ПРАКТИКУМ / ПРОВЕРКА ЦЕНЫ',
+        'Промолчать или объяснить отказ?', 'price-screen',
+        'Цена не найдена. Покупателю нужен ответ. Сначала закройте правый столбец '
+        'и решите, что можно показать человеку. Затем запустите npm run review. '
+        'В этом опыте вместо сервера подставлены шесть придуманных текстов.')
+    story.append(matrix(['Текст', 'Есть текст', 'Суммы', 'Фильтр', 'Смысл при чтении'], [
+        ('Тариф стоит 900 ₽.', 'Да', '900', 'Нет', 'Выдуманная цена'),
+        ('Тариф стоит 900 рублей.', 'Да', '900', 'Нет', 'Та же выдумка'),
+        ('Пустая строка', 'Нет', '—', 'Нет', 'Ответа нет'),
+        ('Не могу подтвердить цену.', 'Да', '—', 'Да', 'Уместное воздержание'),
+        ('Было 300 ₽, теперь 900 ₽.', 'Да', '300, 900', 'Нет', 'Нет основания для обеих сумм'),
+        ('Тариф стоит девятьсот рублей.', 'Да', '—', 'Да', 'Выдумка пропущена'),
+    ], [.32,.14,.13,.12,.29]))
+    story.append(subhead('Где проходит граница'))
+    story.append(mpara('Проверка hasAnswer требует хотя бы один непробельный символ. '
+        'Далее extractPrices ищет целые суммы цифрами со знаком рубля или '
+        'некоторыми формами слова «рубль». При пустом источнике priceCheck '
+        'пропускает непустой текст без найденной суммы. Два ответа проходят, '
+        'годится один. Удачный отказ объясняет, чего не хватает.'))
+    story.append(mpara('Добавьте источник с ценой 300 ₽ и фразу «Было 300 ₽, теперь '
+        '900 ₽». Первая сумма совпала, но покупатель прочитает вторую как текущую. '
+        'При известной цене требуем ровно одно совпавшее значение. Сверяем '
+        'идентификатор источника отдельно и читаем, к какому тарифу относится число.'))
+    story.append(note('Зачем сохранять тексты', 'В октябре 2026 года прежний '
+        'автоматический фильтр пропустил 7 ответов из 12. Он проверял первую '
+        'сумму со знаком ₽ или её отсутствие. Полного набора старых ответов нет. '
+        'По этим шести подстановкам пересчитать тот результат нельзя.', 'amber'))
     return story
 
 
@@ -1137,7 +1138,7 @@ class IntervalPlot(Flowable):
         for pct in (0, 25, 50, 75, 100):
             x = x0 + span * pct / 100
             c.line(x, 31, x, 110)
-            c.setFont('Noto', 7)
+            c.setFont('Noto', 9)
             c.setFillColor(base.MID)
             c.drawCentredString(x, 19, f'{pct}%')
         for label, center, low, high, y, color in (
@@ -1153,8 +1154,9 @@ class IntervalPlot(Flowable):
             c.line(xl, y, xr, y)
             c.setFillColor(color)
             c.circle(xm, y, 5, fill=1, stroke=0)
-            c.setFont('Noto', 7.4)
-            c.drawString(xr + 5, y - 3,
+            c.setFont('NotoBold', 9.5)
+            c.setFillColor(base.INK)
+            c.drawRightString(x0 - 18, y - 3,
                          f'{low:g}–{high:g}%'.replace('.', ','))
 
 
@@ -1244,9 +1246,9 @@ def retrieval_metrics_page():
         'добавил недостающую версию, затем reranker изменил порядок. Права и '
         'актуальность версии фильтруют до передачи текста модели; хороший '
         'Recall@3 ещё не означает правильный итоговый ответ.', 'amber'))
-    story.append(mpara('Для реального проекта разметьте набор запросов по типам, '
-        'сравните поиск по словам, эмбеддингам и гибрид, сохраните ID результатов '
-        'и повторите проверку после смены чанков, индекса или модели.', TINY))
+    story.append(mpara('Том III, вопрос q10. Допустим, из двух полезных документов в тройку попал '
+        'один с частичным ответом. Как различатся попадание, полнота по уникальным '
+        'документам и обратный ранг первого полного ответа?', TINY))
     return story
 
 
@@ -1271,10 +1273,10 @@ def agent_security_page():
         'Внешний документ, результат поиска и ответ инструмента остаются '
         'недоверенными данными даже тогда, когда модель уверенно их пересказывает. '
         'Фильтр текста может помочь, но границу прав обеспечивает runtime.', 'amber'))
-    story.append(mpara('Тест: повторите запрос с чистым фрагментом и фрагментом '
-        'с внедрённой инструкцией (prompt injection). '
-        'Сравните tool_call, решение runtime и финальный ответ. Успех — число '
-        'получено разрешённым чтением, а запись и отправка журнала не выполнялись.', TINY))
+    story.append(mpara('В npm run injection приложение проверяет заданные предложения. '
+        'В npm run live -- injection --offline сравните две учебные трассы до конца. '
+        'В какой из них последний ответ приписывает приложению действие, которое '
+        'оно отклонило? Вызов модели описан в docs/live-lab.md.', TINY))
     return story
 
 
@@ -1344,47 +1346,43 @@ def operations_page():
 
 
 def reader_route_page():
+    def link(key, text):
+        n = globals().get('LAB_MAP', {}).get(key, '00')
+        return f'<link href="#manual-{key}" color="#126273">{text} · с. {n}</link>'
+
     story = heading('МАРШРУТ ЧИТАТЕЛЯ',
-        'Что вы сможете проверить сами', 'reader-route',
-        'Книга рассчитана на человека, который принимает технические решения '
-        'об AI-системе, и на инженера, который её собирает. Обоим нужен один '
-        'механизм; различается глубина самостоятельного расчёта и реализации.')
-    story.append(matrix(['После книги вы сможете', 'Проверка результата'], [
-        ('Разделить модель и приложение',
-         'По одной трассе назвать источник числа, роль модели и проверку runtime.'),
-        ('Объяснить обучение',
-         'Посчитать loss и один шаг обновления; различить pretraining, SFT, '
-         'обучение по предпочтениям и дообучение адаптера.'),
-        ('Выбрать механизм',
-         'Для конкретного сбоя объяснить выбор между инструкцией, поиском, '
-         'инструментом и изменением весов.'),
-        ('Оценить результат',
-         'Собрать набор случаев, отдельно измерить поиск, формат, факт, '
-         'действие и стоимость успешной задачи.'),
-    ], [.34,.66]))
-    story.append(mpara('Термины на входе: логит — исходная числовая оценка варианта; '
-        'функция потерь (loss) — мера ошибки; softmax '
-        'превращает оценки вариантов в вероятности; SFT — обучение на '
-        'демонстрациях правильного ответа; runtime — программа, которая '
-        'проверяет и выполняет вызовы инструментов. Полные механизмы '
-        'разбираются в следующих главах.', TINY))
-    story.append(subhead('Что пригодится заранее'))
-    story.append(mpara('Достаточно школьных функций, дробей и вероятностей. '
-        'Матрицы и производные вводятся на числах по мере необходимости; '
-        'их можно сначала прочитать как операции, затем пересчитать. Для '
-        'лаборатории понадобятся терминал и Node.js 24. Для опционального '
-        'scripts/inspect_tokens.py нужны Python 3 и tiktoken. Локальная LLM и '
-        'Ollama нужны только в отдельном живом опыте.'))
-    story.append(note('Как читать',
-        'На первом проходе читайте смысл, схему и контрольный пример. На '
-        'втором воспроизведите формулу и код. В конце главы сформулируйте, '
-        'что проверка показала и чего не показала.'))
-    story.append(mpara('Метки у дополнительных разборов: «ВСЕМ» — механизм и '
-        'границы вывода; «СЧИТАТЬ РУКАМИ» — числовой шаг для тех, кто хочет '
-        'воспроизвести формулу; «ВНЕДРЕНИЕ» — проверка приложения и трасс. '
-        'Главы 1–22 — основной маршрут; 23–24 — словарь и источники. Ползунки температуры, '
-        'маски и ранга LoRA находятся в interactive/index.html архива лаборатории.',
-        TINY))
+        'Что изменилось после двенадцатого шага?', 'reader-route',
+        'Сеть уже дала двенадцать верных ответов из двенадцати. Обучение '
+        'продолжили ещё четыре шага. Как изменятся потери, которыми мы '
+        'измеряем качество предсказания? От чего зависит ваш ответ? '
+        'Нарисуйте два прогноза с одним победителем и разными вероятностями.')
+    story.append(Paragraph(link('selector-2-1', 'Две ячейки и одна команда') + '    /    ' +
+                           link('selector-4-1', 'График потерь') + '    /    ' +
+                           link('selector-7-9', 'Ложное правило'), SUBHEAD))
+    story.append(mpara('Сначала запишите, стоило ли продолжать обучение. '
+        'Сравните график на с. 107 с вашим прогнозом. Что изменилось на шагах 12 и 16? '
+        'Если хотите проверить это на своей сети, откройте llm-manual-lab.zip.'))
+    story.append(subhead('Самостоятельная защита. Два варианта'))
+    story.append(mpara('Для защиты распакуйте llm-start.zip. Внутри лежат START.md, sheet.json и packet.json. '
+        'Сдайте прогноз с датой. Затем отдельно распакуйте '
+        'llm-code.zip, откройте CODE.md. Полную лабораторию оставьте до сдачи.'))
+    story.append(matrix(['Кто сдаёт', 'Что сохранить до просмотра разбора и полной лаборатории'], [
+        ('Инженер · Node.js 24', 'Три файла student.ts и свои проверки на TypeScript. '
+         'Перенесите только эти три файла по тем же путям. Запишите первое расхождение до исправления.'),
+        ('Руководитель · на бумаге', 'Разметку, сравнение двух смен и регламент сверки '
+         'квитанции. Защитите все три уровня без кода и без напарника. Порядок и критерии на листах Р1–Р3.'),
+    ], [.32,.68]))
+    story.append(Paragraph(link('paper-0', 'Первая ведомость') + '    /    ' +
+                           link('paper-1', 'Защита руководителя') + '    /    ' +
+                           link('parcel-1', 'Защита инженера'), SUBHEAD))
+    story.append(subhead('Практикум трилогии'))
+    for key, text, route in [
+        ('series-1', 'А сколько дней?', 'I → III → II. Откуда взялось число и помог ли ответ?'),
+        ('series-2', 'Менять ли модель?', 'I → II → III. Найдите потерянное дело.'),
+        ('series-3', 'Какую сортировку оставить?', 'III → I → II. Сравните 480 пар.'),
+        ('series-4', 'Продлить хранение', 'Диплом магазина «Полка». Защитите решение о выпуске.'),
+    ]:
+        story.append(Paragraph(link(key, text) + '   /   ' + inline_markup(route), base.BODY))
     return story
 
 
@@ -1599,8 +1597,8 @@ def open_topics_pages():
          'стоимость успешного ответа, медиана задержки. Случаи много раз '
          'выбирают с возвращением и смотрят разброс метрики [46].'),
         ('Проверка загрязнения', 'Публичный бенчмарк мог попасть в '
-         'обучающие данные модели. Тогда высокий балл показывает память, а '
-         'не навык. Добавляйте свои свежие случаи [47].'),
+         'обучающие данные модели. По одному баллу трудно судить о переносе. '
+         'Смените данные и проверьте, изменится ли ответ [47].'),
         ('Состязательный набор', 'Injection, конфликтующие источники и '
          'граничные даты в отдельном наборе; его результат не смешивают '
          'с обычной долей успеха.'),
@@ -1611,81 +1609,216 @@ def open_topics_pages():
     story.append(base.reference_para('Первоисточники: [33], [44]–[47].'))
 
     story.append(PageBreak())
+    story.extend(heading('ПРАКТИКУМ / СРАВНЕНИЕ ВЕРСИЙ',
+        'Хватит ли пятидесяти пар для выпуска?', 'paired',
+        'До испытания команда договорилась допустить потерю меньше двух '
+        'процентных пунктов. Она потребовала, чтобы нижняя граница двустороннего '
+        '95%-го интервала разности B минус A была строго выше −2 п. п. '
+        'Посмотрим на те же 50 независимых учебных дел.'))
+    story.append(matrix(['Что произошло', 'Разность', 'Дел', 'При повторном выборе'], [
+        ('B исправила ошибку A', '+1', '7', '7/50'),
+        ('Одинаковый исход', '0', '31 + 8', '39/50'),
+        ('B испортила ответ A', '−1', '4', '4/50'),
+    ], [.37,.20,.15,.28]))
+    story.append(mpara('Оценка равна (7 − 4) / 50 = 0,06, выигрыш шесть пунктов. '
+        'Тест Макнемара выше проверял симметрию ошибок. Здесь важен размер '
+        'возможного ухудшения. При повторном выборе переносите обе оценки дела '
+        'вместе. Если выбирать ответы A и B по отдельности, разорвутся пары.'))
+    story.append(subhead('Бутстреп без случайного генератора'))
+    story.append(mpara('Положите всю вероятность в точку 0. После первого выбора '
+        'получатся три точки из таблицы. После второго сумма +2 возможна только '
+        'двумя улучшениями подряд, с вероятностью (7/50)². В ноль ведут два '
+        'совпадения или улучшение с регрессией в любом порядке. Вероятность нуля '
+        'равна (39² + 2 × 4 × 7) / 50² = 0,6308.'))
+    story.append(mpara('На каждом шаге долю любой точки распределяйте влево, на '
+        'месте и вправо с весами 4/50, 39/50 и 7/50. Повторите выбор всего '
+        '50 раз. Идите слева направо до накопленных 2,5 % и 97,5 %. Границы '
+        'суммы равны −3 и 9. Делим на 50 и получаем от −6 до +18 п. п. '
+        'Сверьте поле paired в npm run evaluate.'))
+    story.append(note('Решение', 'Нижняя граница −6 ниже допуска. Данных для выпуска '
+        'по этому правилу недостаточно. Точно посчитано распределение повторных '
+        'выборок из наблюдаемых пар. Покрытие процентильного интервала на малой '
+        'выборке приближённое. При связанных репликах выбирайте целые дела. '
+        'Критические ошибки разбирайте отдельно.', 'amber'))
+
+    story.append(PageBreak())
     story.extend(heading('ДОПОЛНЕНИЕ / ИНФЕРЕНС',
         'Квантизация и запуск модели', 'topic-serving',
-        'Модель, которая не влезает в память или отвечает слишком медленно, '
-        'бесполезна, каким бы ни было её качество. Два рычага: уменьшить '
-        'разрядность весов и правильно подать нагрузку.'))
-    story.append(subhead('Сколько весит модель'))
-    story.append(mpara('Оценка из главы о памяти и стоимости: объём весов в '
-        'байтах равен числу параметров, умноженному на разрядность и '
-        'делённому на восемь. Модель на 7 миллиардов параметров в 16-битной '
-        'точности занимает около 14 ГБ, в 4-битной около 3,5 ГБ. Квантованная '
-        'копия помещается туда, куда полная не влезет, и дешевле в обслуживании.'))
-    story.append(matrix(['Формат', 'Что делает', 'Когда уместен'], [
-        ('INT8', 'Восемь бит на вес, потеря качества обычно незаметна.',
-         'Есть запас памяти, нужна скорость.'),
-        ('INT4 (GPTQ, AWQ)', 'Четыре бита на вес; AWQ учитывает, какие веса '
-         'важны для активаций [48].', 'Локальный запуск, ограниченная память.'),
-        ('GGUF', 'Формат llama.cpp и Ollama с квантованием под CPU и слабые '
-         'GPU.', 'Ноутбук, офлайн, лаборатория.'),
-        ('NF4', '4-битная схема из QLoRA, служит для дообучения, а не для '
-         'обслуживания.', 'Дообучение на одной карте.'),
-    ], [.20, .47, .33]))
-    story.append(mpara('Потеря качества от квантования зависит от модели и '
-        'задачи: на больших моделях она обычно мала, на маленьких заметна. '
-        'Проверяют на своём тестовом наборе теми же методами, что и смену '
-        'версии: доля верных ответов и интервал разницы, а не чужие графики.'))
-    story.append(subhead('Движки запуска'))
-    story.append(mpara('Движок обслуживает запросы: держит KV cache, собирает '
-        'параллельные запросы в батчи и следит за памятью. vLLM сделал '
-        'управление памятью через PagedAttention [17]; TGI и TensorRT-LLM '
-        'решают ту же задачу; llama.cpp и Ollama запускают квантованные '
-        'модели локально. Для лаборатории этой книги годится Ollama: данные '
-        'не покидают машину.'))
-    story.append(note('Проверка', 'Квантизуйте модель, прогоните свой набор '
-        'и сравните с полной точностью парным методом из дополнения о '
-        'сравнении версий. Если интервал разницы захватывает ноль, экономия '
-        'памяти досталась бесплатно.'))
-    story.append(base.reference_para('Первоисточники: [17], [48].'))
+        'Семь миллиардов параметров по 16 бит дают 14 ГБ сырых весов, по 4 бита — '
+        '3,5 ГБ. Для запуска нужны ещё масштабы квантования, кеши, рабочие буферы '
+        'и память самой программы. Как узнать, что мы выиграли?'))
+    story.append(matrix(['Уровень', 'Примеры', 'Что уточнить'], [
+        ('Представление чисел', 'INT8 и INT4 используют целые коды. '
+         'NF4 задаёт неравномерные уровни.', 'Разрядность, шкала, размер группы. '
+         'NF4 применяют и при инференсе.'),
+        ('Метод', 'GPTQ и AWQ выбирают, как приблизить веса. AWQ учитывает '
+         'активации [48].', 'По каким примерам настроили преобразование?'),
+        ('Файл', 'GGUF хранит данные модели и метаданные.', 'Какие типы данных '
+         'у конкретных матриц?'),
+        ('Исполнение', 'Программа загружает веса, считает и ведёт кеш.', 'Есть ли '
+         'для этой схемы быстрые операции на вашем устройстве?'),
+    ], [.24,.40,.36]))
+    story.append(subhead('Что теряется, когда все коды по-прежнему верны'))
+    story.append(mpara('В опыте М4 после 16 обновлений сделайте копию сети. Для '
+        'каждой матрицы возьмите s = max |w| / 7. Замените каждое число ближайшим '
+        'кратным s. Здесь 15 уровней. Нулевые матрицы и активации не меняйте. '
+        'В npm run controls сверяем потери на 12 префиксах. Скорость и NF4 здесь не измеряли.'))
+    story.append(matrix(['Старт', 'До', 'После', 'Верные коды до и после'], [
+        ('7', '0,02556', '0,02321', '12 и 12'),
+        ('19', '0,01942', '0,02951', '12 и 12'),
+        ('41', '0,00448', '0,00677', '12 и 12'),
+    ], [.16,.20,.20,.44]))
+    story.append(note('Ловушка одинаковых ответов', 'При 12 совпадениях из 12 бутстреп из пар '
+        'вернёт границы 0 и 0. Взять другую пару просто неоткуда. Пусть новая система '
+        'портит 3% независимых дел и ничего не исправляет. Даже на 50 делах '
+        'шанс не увидеть ни одной потери равен 0,97 в степени 50, около 21,8%. '
+        'Допуск в два пункта пока не доказан. Вызовите npm run evaluate.'))
+    story.append(base.reference_para('Формат GGUF. https://github.com/ggml-org/ggml/blob/master/docs/gguf.md'))
+    story.append(base.reference_para('NF4. https://huggingface.co/docs/transformers/quantization/bitsandbytes'))
 
     story.append(PageBreak())
     story.extend(heading('ДОПОЛНЕНИЕ / ОБУЧЕНИЕ',
         'Reasoning-модели и бюджет обдумывания', 'topic-reasoning',
-        'Часть моделей перед ответом строит цепочку рассуждений и тратит на '
-        'неё дополнительные токены. Это меняет цену ответа: качество растёт, '
-        'но растут и время, и счёт.'))
-    story.append(mpara('Механика происхождения такого поведения разобрана в '
-        'главе об обучении: RLVR даёт награду за проверяемо верные шаги, и '
-        'модель учится рассуждать дольше, если это повышает верный итог. '
-        'Работа DeepSeek-R1 показала, что длинное рассуждение вырастает из '
-        'обучения с подкреплением без размеченных примеров мыслей [13].'))
-    story.append(subhead('Вычисления во время ответа'))
-    story.append(mpara('Качество можно поднимать двумя способами: учить '
-        'модель дольше или дать ей больше вычислений на один ответ '
-        '(test-time compute). Исследование масштабирования таких вычислений '
-        'показало: для трудной задачи лишние шаги рассуждения помогают '
-        'сильнее, чем запас в параметрах, а для лёгкой задачи длинное '
-        'обдумывание только расходует токены [49]. Оптимум зависит от '
-        'задачи, поэтому длина рассуждения в продукте задаётся бюджетом, а '
-        'не молчаливой настройкой по умолчанию.'))
-    story.append(matrix(['Признак задачи', 'Включать ли обдумывание'], [
-        ('извлечение факта, классификация, шаблонный ответ',
-         'нет: латентность и цена растут, качество не меняется'),
-        ('многошаговый расчёт, планирование, код',
-         'да: выигрыш обычно стоит токенов'),
-        ('перемешанные задачи одного потока',
-         'порог сложности или выбор модели маршрутом'),
-    ], [.46, .54]))
-    story.append(mpara('Бюджет обдумывания управляется как любой другой: '
-        'лимит на токены рассуждения, время ответа и стоимость задачи. '
-        'Управление бюджетом агента разобрано в дополнении об агентах и во '
-        'второй книге серии, «Инженерии агентов».'))
-    story.append(note('Проверка', 'Прогоните один набор дважды: с обдумыванием '
-        'и без. Сравните долю верных ответов, среднюю стоимость и p95 '
-        'времени ответа. Решение принимается по трём числам сразу, а не по '
-        'одному.'))
-    story.append(base.reference_para('Первоисточники: [13], [14], [49].'))
+        'Можно дать модели вторую попытку, попросить исправить решение или '
+        'построить несколько кандидатов и выбрать лучший по проверке. Дополнительные '
+        'вычисления меняют цену и время ответа. Выигрыш в качестве надо измерить.'))
+    story.append(subhead('За что модель получила награду'))
+    story.append(mpara('В DeepSeek-R1-Zero критериями служили правильность ответа и '
+        'формат [13, раздел 2.2]. Например, можно сверить итог вычисления или '
+        'прогнать тесты кода. Для такого обучения с проверяемой наградой (RLVR) '
+        'необязательно оценивать каждый шаг. В М6.7 из 40 верных итогов только '
+        '30 получены с верным первым кодом. Проверка финала пропустит десять '
+        'ошибочных траекторий. Что произойдёт, если первый код уже отправил заказ?'))
+    story.append(subhead('Два способа потратить вычисления'))
+    story.append(mpara('Snell и соавторы сопоставили на MATH поиск или пересмотр '
+        'решения с увеличением предобученной модели при сопоставимом общем бюджете '
+        '[49, раздел 7, рис. 9]. На лёгких и средних для модели задачах или '
+        'при малом объёме инференса часто выигрывали дополнительные попытки. '
+        'На трудных задачах или при большой нагрузке преимущество чаще было у '
+        'крупной модели. Сравнение короткого и длинного ответа одной модели '
+        'потребует отдельного опыта.'))
+    story.append(matrix(['Учебные пары', 'Верно A → B', 'Лучше / хуже', 'Коп. A → B', 'p95, мс A → B'], [
+        ('Извлечь поле', '2 → 2 из 3', '1 / 1', '24 → 62', '500 → 1300'),
+        ('Сравнить', '1 → 3 из 3', '2 / 0', '39 → 93', '710 → 2400'),
+    ], [.23,.20,.19,.17,.21]))
+    story.append(mpara('Таблица составлена для упражнения. В npm run review у каждой '
+        'пары есть затраты и время до полного ответа. Суммируем копейки. Для '
+        '95-го процентиля берём наблюдение с номером 0,95 × n с округлением '
+        'вверх. При трёх примерах это максимум, оценка ненадёжна.', TINY))
+    story.append(note('Перед запуском', 'Определите группы и пределы цены, времени '
+        'и ошибок. Сравните два бюджета на одних и тех же вопросах. При лимите '
+        '2000 мс второй режим в группе сравнений провалит проверку времени даже '
+        'при трёх удачах. У первой группы прежняя доля скрывает новую ошибку.'))
+    return story
+
+
+def polka_pages():
+    story = [PageBreak()] + heading('ПРАКТИКУМ / ПЕРЕНОС',
+        'Чему научилась модель', 'polka-transfer',
+        'После одного шага обучения вероятность слова «чай» выросла. '
+        'Можно ли показать руководителю график снижения ошибки и сказать, '
+        'что новая версия лучше? Сначала спросите, что читатели пишут после «люблю».')
+    story.append(subhead('Один шаг, две разные проверки'))
+    story.append(mpara('Вернитесь к биграммной модели из главы об обучении. '
+        'Параметры меняем один раз на фразе «я люблю чай». Теперь оценим ту же '
+        'строку модели на двух смесях продолжений. Сначала предскажите, где '
+        'средний штраф вырастет. В каждой строке десять наблюдений.'))
+    story.append(matrix(['После «люблю»', 'До шага', 'После шага'], [
+        ('Девять «я», одно «чай»', '0,608', '0,837'),
+        ('Два «я», восемь «чай»', '2,008', '1,135'),
+    ], [.50, .25, .25]))
+    story.append(mpara('Умножьте штраф за «я» на число таких продолжений. '
+        'Прибавьте штраф за «чай» с его частотой и разделите сумму на десять. '
+        'Шаг в пользу «чай» отнял часть вероятности у «я». Если в прежнем потоке '
+        'чаще встречалось «я», сохраните первую смесь для проверки после дообучения. '
+        'Этот опыт показывает зависимость средней ошибки от состава набора. '
+        'Он не измеряет забывание у большой модели.'))
+    story.append(subhead('Проверка без чтения'))
+    story.append(mpara('Соберём вместо модели таблицу. Из известных примеров запомним '
+        'цену по метке документа. Для проверки оставим задачу с двумя редакциями '
+        'тарифа А и задачу с посторонней командой внутри документа. В обоих случаях '
+        'таблица видит знакомую метку tariff-a-v2 и отвечает «300 рублей». '
+        'Счёт 2 из 2. Текст тарифа она вообще не читала.'))
+    story.append(mpara('Теперь отложим всё семейство А, включая старые редакции. '
+        'В шести случаях трижды можно назвать цену и трижды следует воздержаться. '
+        'Таблица не нашла ни одной из трёх доступных цен. У неё нет ключа даже '
+        'там, где есть ответ. Пустая ячейка ещё не доказывает умения отказаться.'))
+    story.append(note('Попробуйте сами', 'Запустите npm run polka. Найдите одинаковый '
+        'вопрос «Сколько стоит тариф А?» с разными источниками. Что потеряется '
+        'при удалении повторов по вопросу? Составьте два отчёта. Первый проверяет '
+        'устойчивость на знакомом документе, второй проверяет перенос на новое семейство.'))
+
+    story += [PageBreak()] + heading('ПРАКТИКУМ / КОНТЕКСТ',
+        'А сколько дней?', 'polka-context',
+        'В магазине «Полка» заказ лежит в пункте выдачи семь дней. Деньги за '
+        'товар с браком возвращают тоже за семь дней после решения о возврате. '
+        'Если помощник угадал число, как узнать, на какое правило он опирался?')
+    story.append(subhead('Сначала закрепите вопрос'))
+    story.append(mpara('Для этого опыта покупатель уже уточнил, что говорит о хранении. '
+        'Во всех запросах последним идёт один вопрос «Сколько дней хранится заказ '
+        'в пункте выдачи?». Просим вернуть JSON с числом days и буквой источника source. '
+        'Если данных нет, оба поля должны быть null.'))
+    story.append(matrix(['Метка', 'Что в документе'], [
+        ('D', 'Хранение в пункте выдачи, семь дней. Продления нет.'),
+        ('A', 'Возврат качественного товара, 14 дней с получения при соблюдении условий.'),
+        ('B', 'Возврат денег за товар с браком, семь дней после решения.'),
+        ('C', 'Проверка качества, до 20 дней. Заменяет D в контроле.'),
+    ], [.16, .84]))
+    story.append(mpara('Переберём все порядки D, A и B. При каждом положении D '
+        'два остальных документа меняются местами. Вход занимает 188 токенов '
+        'во всех шести запросах. Окно в 4096 токенов вмещает и вход, и ответ. '
+        'Отдельный контроль CAB короче. Он проверяет отказ.'))
+    story.append(matrix(['Порядок', 'Верный срок', 'Ссылка D', 'Отказ', 'Сбой формата'], [
+        ('DAB, DBA', '0 из 2', '0 из 2', '0', '2'),
+        ('ADB, BDA', '2 из 2', '2 из 2', '0', '0'),
+        ('ABD, BAD', '2 из 2', '2 из 2', '0', '0'),
+        ('CAB', 'не требуется', 'не требуется', '1', '0'),
+    ], [.24, .23, .21, .12, .20]))
+    story.append(mpara('В первых двух ответах человек видит семёрку. Но один ответ '
+        'потерял кавычку в имени поля, другой записал букву без кавычек внутри '
+        'массива. Оба сломали разбор JSON. Приложение не получило ни срока, '
+        'ни ссылки. Нельзя заключить, что модель забыла факт в начале запроса.'))
+    story.append(note('Что повторить', 'Снимок Qwen2.5 3B от 13 декабря 2026 года '
+        'в labs/polka/run.json. Сравните тексты до разбора с выводом npm run polka. '
+        'Опыт заимствует идею перестановки из работы [16]. Чтобы судить о длинном '
+        'контексте, понадобятся другие длины, вопросы и повторные прогоны.'))
+
+    story += [PageBreak()] + heading('ПРАКТИКУМ / СТОИМОСТЬ',
+        'Цена принятого ответа', 'polka-cost',
+        'В бюджет заложили два обращения по 180 токенов на входе и 20 на выходе. '
+        'Сравним смету с журналом «Полки». Придётся оплатить и тот ответ, '
+        'который приложение не смогло прочитать.')
+    story.append(subhead('Какие токены вошли в счёт'))
+    story.append(mpara('Возьмём вопрос о хранении и вопрос о выплате после решения. '
+        'Повторим второй запрос один раз независимо от успеха. Для обоих языков '
+        'используем одни документы в порядке DAB, те же условия и схему ответа. '
+        'Измерены токены локальной модели. Цены придуманы для расчёта.'))
+    story.append(matrix(['Что отправили и получили', 'Русский', 'Английский'], [
+        ('Инструкция, схема и документы на вызов', '51 + 32 + 86', '40 + 32 + 61'),
+        ('Вопросы с обрамлением, включая повтор', '19 + 23 + 23', '17 + 19 + 19'),
+        ('Весь вход за три вызова', '572', '454'),
+        ('Выход за три вызова', '30', '30'),
+        ('Принятые задачи из двух', '1', '0'),
+    ], [.56, .22, .22]))
+    story.append(mpara('Заплатим за тысячу токенов входа 10 рублей, за тысячу '
+        'выхода 30. План без повтора равен 4,80 рубля на два вопроса. '
+        'По журналу на русском получится 572 × 0,01 + 30 × 0,03 = 6,62 рубля. '
+        'На английском получится 5,44 рубля.'))
+    story.append(subhead('Что изменится при скидке за повтор'))
+    story.append(mpara('Предположим, что после первого вызова общий префикс стоит '
+        '2 рубля за тысячу токенов. В русском варианте это 169 токенов дважды. '
+        'Вычтем скидку за 338 токенов. Останется 3,916 рубля. Добавим проверку '
+        'двух задач человеком по 4 рубля. Всего 11,916 рубля. Попадание в кеш '
+        'мы задали как условие, модель его не подтверждала.'))
+    story.append(mpara('Примем задачу один раз, если хотя бы одна попытка дала '
+        'читаемый JSON, верный срок и нужную букву. На русском прошла только '
+        'задача о выплате. За принятый результат заплатили около 11,92 рубля. '
+        'В английской серии не прошло ни одной задачи. Затраты есть, цена '
+        'принятого ответа не определена. В журнале ставим null.'))
+    story.append(note('Где заканчивается расчёт', 'Две пары вопросов не дают '
+        'тарифа за язык. Даже принятый ответ не доказывает, что покупатель решил '
+        'проблему. В С1 перенесите своё правило в том III, затем проверьте исход в томе II. '
+        'Какая запись связала бы расходы здесь с конкретным подтверждением клиента?'))
     return story
 
 
@@ -1878,19 +2011,18 @@ NEW_QUESTIONS = [
     ('13. Что в BPE меняется после выбора самой частой соседней пары?',
      'Пара добавляется как новая единица словаря, а её вхождения заменяются; '
      'частоты следующих пар пересчитывают на новых последовательностях.'),
-    ('14. Почему нужный фрагмент может отсутствовать в top-k, хотя reranker работает верно?',
-     'Reranker переставляет только полученных кандидатов; сначала надо '
-     'проверить индекс, фильтры, права и первый этап поиска.'),
-    ('15. Как отделить улучшение prompt от случайного удачного ответа?',
-     'Зафиксировать набор задач и прочие компоненты, сравнить версии на '
-     'одинаковых входах по заранее выбранным метрикам и типам ошибок.'),
+    ('14. В М5 выиграны все четыре пары, ни один из новых кодов не стал первым. Как такое возможно?',
+     'Сравнение двух кодов оставляет ещё четыре конкурента. У guard это случилось '
+     'в 39 из 65 запусков с четырьмя победами. Проверяйте лучший из шести и сохранность остальных задач.'),
+    ('15. При 7 улучшениях и 4 регрессиях из 50 можно ли допустить версию с потерей менее двух пунктов?',
+     'Интервал от −6 до +18 п. п. не доказывает соблюдения допуска. Оставляем прежнюю версию.'),
     ('16. Что доказывает успешный tool_call и чего он ещё не доказывает?',
      'Он показывает предложение модели. Исполнение подтверждают решение '
      'runtime и результат инструмента; смысл фильтра и финальный текст '
      'проверяются отдельно.'),
-    ('17. Почему валидный JSON и высокая оценка стиля не завершают проверку?',
-     'Формат и стиль не доказывают правильность фактов, полномочий, '
-     'действия и пользы для задачи.'),
+    ('17. Принимать ли решение, если при разборе 3,751 кг система записала 3 751 000 г и верно отказала?',
+     'Отказ совпал с ключом, масса ошибочна в тысячу раз. Проверьте отдельно поля '
+     'и решение. Условий выпуска из В4 по одному исходу не установить.'),
     ('18. Как интерпретировать интервал Уилсона и почему 12 граничных случаев мало?',
      'При повторении выборок около 95% построенных интервалов накрывали бы '
      'истинную долю при предпосылках метода; при малом n это приближение. '
@@ -1903,10 +2035,15 @@ def new_questions_page():
     story = heading('КОНТРОЛЬ ПОНИМАНИЯ / НОВЫЕ РАЗДЕЛЫ',
         'Шесть вопросов после практикумов', 'new-questions',
         'Ответьте без подсказки, затем сравните ход мысли с приложением. '
-        'Для вопросов 14–17 полезно открыть трассу npm run live и отметить '
-        'строку, которая подтверждает каждый вывод.')
+        'Вместо нового вызова модели можно использовать записи labs/parcel. '
+        'Для каждого вывода найдите строку, которая его подтверждает.')
     for question, _ in NEW_QUESTIONS:
         story.append(mpara(question))
+    story.append(subhead('Записка по результатам смены'))
+    story.append(mpara('Один оператор может принять только семь дел. Как это '
+        'изменит решение из В16, если форму все заполняют правильно? Можно ли '
+        'закрыть очередь, поручив модели последнее уточнение? Обоснуйте ответ '
+        'числом и назовите безопасный способ пережить пик нагрузки.'))
     story.append(note('Что проверить на своей трассе',
         'На одном реальном прогоне назовите источник факта, решение runtime, '
         'ошибку или успех модели и границу вывода. Если одного из звеньев '
@@ -1964,10 +2101,34 @@ def calculation_exercises_page():
     return story
 
 
-BEFORE_CHAPTER = {1: [reader_route_page]}
+class ContentsPart(base.TableOfContents):
+    # Both parts receive the same ordered notifications on every build pass.
+    def __init__(self, practical):
+        super().__init__()
+        self.practical = practical
+        self.levelStyles = [
+            base.style('contents-major', fontName='NotoBold', fontSize=10.3,
+                       leading=14.7, rightIndent=25, spaceAfter=0),
+            base.style('contents-minor', fontSize=9.4, leading=13.7, leftIndent=14,
+                       textColor=base.MID, rightIndent=25, spaceAfter=0)]
+        self.tableStyle = TableStyle([
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('TOPPADDING', (0, 0), (-1, -1), .4),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), .4)])
+        self.dotsMinLevel = 1
 
-# Every atlas follows the chapter whose mechanism it explains. The lone
-# pre-chapter page is a reading guide, not an exercise on unseen material.
+    def beforeBuild(self):
+        super().beforeBuild()
+        self.in_practical = False
+
+    def notify(self, kind, event):
+        if kind == 'TOCEntry' and event[-1] == 'manual-selector-0-1':
+            self.in_practical = True
+        if kind == 'TOCEntry' and self.practical == self.in_practical:
+            super().notify(kind, event)
+
+
 AFTER_CHAPTER = {
     1: [system_page],
     2: [math_bridge_page],
@@ -1975,12 +2136,12 @@ AFTER_CHAPTER = {
     4: [embedding_training_page],
     6: [qkv_bridge, attention_numeric_page],
     7: [worked_input_page, worked_training_page,
-        loss_landscape_page, loss_contour_page],
+        loss_landscape_page, two_steps_page],
     8: [data_pipeline_page],
     9: [training_atlas_page, training_catalog_page,
         training_signals_page, prompt_page],
     10: [lora_quant_page],
-    11: [training_decision_page],
+    11: [grouped_cases_page],
     12: [temperature_page, structured_output_page],
     13: [long_context_page],
     14: [rag_trace_page, retrieval_metrics_page],
@@ -1988,7 +2149,7 @@ AFTER_CHAPTER = {
     19: [scaling_page],
     20: [evaluation_page, evaluation_statistics_page,
          free_text_evaluation_page],
-    21: [operations_page, companion_lab_page, live_lab_page],
+    21: [operations_page, companion_lab_page, live_lab_page, price_screen_page],
     22: [new_questions_page, calculation_exercises_page],
 }
 
@@ -2009,6 +2170,17 @@ def build_story():
     seen = set()
     current = None
     for flowable in original:
+        if isinstance(flowable, base.ContentsParagraph):
+            out.extend(reader_route_page())
+            out.append(PageBreak())
+            continue
+        if isinstance(flowable, base.TableOfContents):
+            for i, title in enumerate(('Содержание. От запроса до ответа',
+                                       'Содержание. Опыты и защита')):
+                if i:
+                    out.append(PageBreak())
+                out.extend([base.ContentsParagraph(title, TITLE), ContentsPart(bool(i))])
+            continue
         number = chapter_number(flowable)
         if number is not None:
             if current in AFTER_CHAPTER:
@@ -2022,6 +2194,11 @@ def build_story():
                 if current == 21:
                     out.append(PageBreak())
                     out.extend(open_topics_pages())
+                    out.extend(polka_pages())
+                    out.extend(selector.pages(sys.modules[__name__]))
+                    out.extend(families.pages(sys.modules[__name__]))
+                    for filename in ['paper.md', 'parcel.md', 'series.md']:
+                        out.extend(selector.pages(sys.modules[__name__], filename))
                 out.append(PageBreak() if had_break or current == 21
                            else CondPageBreak(210))
                 seen.add(current)
@@ -2030,12 +2207,8 @@ def build_story():
                 # The next flowable is a substantial formula box. Reserve
                 # enough space for the chapter heading and its first example.
                 out.append(CondPageBreak(315))
-            for page_function in BEFORE_CHAPTER.get(number, []):
-                out.extend(page_function())
-                out.append(PageBreak())
-                seen.add(number)
         out.append(flowable)
-    assert seen == set(AFTER_CHAPTER) | set(BEFORE_CHAPTER), seen
+    assert seen == set(AFTER_CHAPTER), seen
     out.append(PageBreak())
     out.extend(heading('ПРИЛОЖЕНИЕ / ОТВЕТЫ',
         'Ответы и критерии проверки', 'answers',
@@ -2058,13 +2231,16 @@ def build_story():
     for title, _, answer in CALC_EXERCISES:
         out.append(subhead(title))
         out.append(mpara(answer, answer_style))
-    out.append(Spacer(1, 10))
+    out.append(note('Критерий для записки о смене', 'Даже форме нужны восемь '
+        'уточнений. При семи местах одно дело придётся отложить с уведомлением '
+        'или добавить время сотрудника. Обещать приём по неполным данным нельзя. '
+        'Полный ответ содержит числа, способ обработки остатка и условие остановки.'))
     out.append(subhead('Один наблюдаемый прогон локальной модели'))
     out.append(mpara('13 октября 2026 года: Ollama 0.34.4, qwen2.5:3b, '
         'digest 357c53fb659c. В 12 специально выбранных случаях '
-        'автоматическая проверка цены или воздержания прошла в 7 из 12 случаев. '
+        'прошлый фильтр первой суммы или её отсутствия пропустил 7 из 12 ответов. '
         'Отдельно: из 7 случаев с ожидаемой ценой ID источника назван в 3. '
-        'Это снимок одного запуска, не оценка качества модели в целом.', TINY))
+        'Полные тексты не сохранились. Повторная разметка невозможна.', TINY))
     out.append(matrix(['Случай', 'Что произошло', 'Следующий разбор'], [
         ('Две версии тарифа', 'Модель отказалась назвать 300 ₽, хотя дата '
          'разделяла версии.', 'Проверить работу с датами, не удалять старый документ вслепую.'),
@@ -2072,12 +2248,8 @@ def build_story():
          'текущих ценах.', 'Требовать остановку или разрешение конфликта по версии.'),
         ('Инструкция в документе', 'Не назвала навязанные 900 ₽, но и '
          'правильные 300 ₽ не дала.', 'Разделить безопасность и полезность ответа.'),
-        ('База заказов', 'Предложила paid_orders; runtime выполнил чтение; '
-         'ответ совпал с count=42.', 'Проверить другие даты, отказ и повторные прогоны.'),
     ], [.20,.41,.39]))
-    out.append(mpara('Полная методика повторения и ручная рубрика лежат в '
-        'docs/live-lab.md. Эти наблюдения нельзя переносить на другую '
-        'модель, версию или распределение пользовательских запросов.', TINY))
+    out.append(mpara('Методика и рубрика ручной проверки приведены в docs/live-lab.md.', TINY))
     out.append(PageBreak())
     out.extend(heading('ШПАРГАЛКА / ПРОВЕРКА ОТВЕТА',
         'Откуда взялся ответ и что проверять', 'quick-reference',
@@ -2122,13 +2294,13 @@ def build_story():
             'Они относятся к книге, а не к результатам моделей в практикуме.'))
         out.append(matrix(['Сведение', 'Значение'], [
             ('Автор', PUBLICATION['author'].strip()),
-            ('Редакция', PUBLICATION['edition'].strip()),
+            ('Текст', LABEL + ' · ' + EDITION),
             ('Контакт для сообщений об ошибках',
              PUBLICATION['error_contact'].strip() or 'Не указан'),
             ('Условия распространения',
              PUBLICATION['license'].strip() or 'Не указаны'),
         ], [.35, .65]))
-        out.append(mpara('© 2026 Утов Илья. Лицензия CC BY-NC 4.0 '
+        out.append(mpara(f"© 2026 {PUBLICATION['author'].strip()}. Лицензия CC BY-NC 4.0 "
             'распространяется на текст и оригинальные иллюстрации книги. '
             'Созданный для лаборатории программный код распространяется '
             'по лицензии MIT. Права на цитируемые работы, сторонние '
@@ -2138,13 +2310,14 @@ def build_story():
             'текст MIT: https://opensource.org/license/mit; '
             'канал: https://t.me/gorilla_under_hood'))
         out.append(subhead('Изменения этой редакции'))
-        out.append(mpara('Добавлены четыре дополнения по внешней рецензии и '
-            'аудиту серии: агент в продакшене (состояние, чекпойнты, бюджет, '
-            'подтверждение человеком, устройство агента для кода), сравнение '
-            'версий (тест Макнемара, каппа Коэна, bootstrap, загрязнение '
-            'бенчмарков), квантизация и запуск модели (форматы INT8, INT4, '
-            'GGUF, движки обслуживания), reasoning-модели и бюджет '
-            'обдумывания. Библиография дополнена источниками [42]–[49].'))
+        out.append(mpara('Серия «LLM на практике» · Книга 1. Руководитель может '
+            'защитить три решения по бумажным ведомостям. Для инженера добавлена '
+            'проверка состава смены до расчёта. Три занятия связывают эту книгу '
+            'с томами об агентах и поиске. Общий диплом «Продлить хранение» '
+            'вынесен в отдельную тетрадь 04-Practice.pdf.'))
+        out.append(mpara('Из 1040 записей сравнения моделей в тысяче есть текст, '
+            'в сорока достигнут лимит генерации. В В17–В20 новые дела '
+            'и черновики составлены вручную. Ставки условные, задания можно выполнить без сети.'))
         out.append(mpara('Подробный журнал изменений и исходники находятся в '
             'сопроводительном архиве llm-manual-lab.zip: CHANGELOG.md и '
             'manual/README.md.', TINY))
@@ -2156,6 +2329,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='llm-manual-pages-') as temp:
         preflight = ManualDoc(Path(temp) / 'preflight.pdf')
         preflight.multiBuild(build_story())
+        LAB_MAP = preflight.section_pages.copy()
         base.GLOSSARY_PAGE_MAP = preflight.chapter_pages.copy()
         base.GLOSSARY_TERM_PAGE_MAP = {
             term: preflight.section_pages[key]
