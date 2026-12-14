@@ -4,7 +4,9 @@
 
 **[Book in Russian (PDF, 225 pages)](https://github.com/ilyautov/llm-manual-lab/releases/download/v1.4/Teoriya_LLM_polnyj_manual.pdf)** · [Lab (ZIP)](https://github.com/ilyautov/llm-manual-lab/releases/download/v1.4/01-LLM.zip) · [All three books and the joint project](https://github.com/ilyautov/llm-manual-lab/releases/tag/trilogy-2026.12.14)
 
-The first lesson takes 15–20 minutes. Open the page after the cover or extract `01-LLM.zip` and open `START.html` in a browser.
+The first lesson takes 15–20 minutes. Open the page after the cover in the PDF. For the browser version, extract the [trilogy bundle](https://github.com/ilyautov/llm-manual-lab/releases/download/trilogy-2026.12.14/LLM-Goro.zip), open its `START.html` and choose «Первое занятие».
+
+For the chapter labs and assessment, extract `01-LLM.zip` and open the `START.html` inside that folder.
 
 A Russian-language textbook on how large language models work and what surrounds them in a product: tokenization, attention, pretraining, SFT, RLHF, DPO, RLVR, LoRA, inference, KV cache, RAG, tool calls, prompt injection, evaluation. Comes with a reproducible TypeScript laboratory and an optional live lab on a local Ollama model.
 

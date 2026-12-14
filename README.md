@@ -4,7 +4,9 @@
 
 **[Скачать книгу (PDF, 225 стр.)](https://github.com/ilyautov/llm-manual-lab/releases/download/v1.4/Teoriya_LLM_polnyj_manual.pdf)** · [Лаборатория (ZIP)](https://github.com/ilyautov/llm-manual-lab/releases/download/v1.4/01-LLM.zip) · [Три книги и общая выпускная работа](https://github.com/ilyautov/llm-manual-lab/releases/tag/trilogy-2026.12.14)
 
-**Первое занятие на 15–20 минут.** «Какую сеть поставить на выдачу?» — сразу за обложкой. Нужны только бумага и ручка. Если удобнее в браузере, распакуйте `01-LLM.zip` целиком и откройте `START.html`.
+**Первое занятие на 15–20 минут.** Откройте «Какую сеть поставить на выдачу?» сразу за обложкой PDF. Для занятия хватит бумаги и ручки. Можно также распаковать [всю трилогию](https://github.com/ilyautov/llm-manual-lab/releases/download/trilogy-2026.12.14/LLM-Goro.zip) и в её `START.html` выбрать «Первое занятие».
+
+**Лаборатория к главам.** Распакуйте `01-LLM.zip` целиком и откройте `START.html` в этой папке. Там же лежат задания для самостоятельной защиты.
 
 **Серия «LLM на практике» · Книга 1 · Кадры Горо · 2026.12.14 · 225 страниц с обложкой**
 
